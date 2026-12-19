@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retired Unity project</title>
+<style>
+  body { font-family: sans-serif; max-width: 40em; margin: 3em auto; padding: 0 1em; line-height: 1.5; color: #222; }
+  h1 { font-size: 1.5em; }
+  .name { font-family: monospace; background: #eee; padding: 0 .3em; border-radius: 3px; }
+</style>
+</head>
+<body>
+<h1>This Unity project has been retired</h1>
+<p id="what">The linked Unity app was removed from this site.</p>
+<p>It was built for the <b>Unity Web Player</b>, a browser plugin that no modern browser has supported since around 2017. The builds were too old to keep running, and updating them to a modern Unity version wasn't worth the upkeep, so they were taken down when this site moved to GitHub Pages in December 2026.</p>
+<p>The screenshot and description on the portfolio page are kept as a record of the work.</p>
+<p><a href="../portfolio/">&larr; Back to the portfolio</a></p>
+<script>
+  var p = new URLSearchParams(location.search);
+  var app = p.get('app');
+  if (app) {
+    var what = document.getElementById('what');
+    what.textContent = '';
+    what.appendChild(document.createTextNode(p.get('kind') === 'source' ? 'The Unity source download for ' : 'The Unity app '));
+    var s = document.createElement('span'); s.className = 'name'; s.textContent = app; what.appendChild(s);
+    what.appendChild(document.createTextNode(' was removed from this site.'));
+  }
+</script>
+</body>
+</html>
