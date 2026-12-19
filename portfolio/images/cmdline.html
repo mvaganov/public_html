@@ -1,0 +1,37 @@
+<img src="cmdline.png"><br>
+<p>This tutorial will probably take 20 minutes or so if you're a novice, and maybe 2 minutes if you're an expert. In the process, you might learn a few more things about Unity, and maybe about computers in general.</p>
+<ol>
+	<li>Open up Unity (I recommend version 2017 or 2018, though future versions will probably work too)</li>
+	<li>Create a New Project, I suggest the name "CmdLine test". Or open another project you're working on, this tool should work with other projects too.</li>
+	<li>Create a new C# script in the Project panel (file menu: Assets --> Create --> C# Script, or press the [Create ▾] button in the Project panel, and choose C# Script)</li>
+	<li>Name the script "CmdLine" (without the double quotes). It must be that name exactly, with a capital 'C', capital 'L', and no spaces.</li>
+	<li>Open up the C# file by double-clicking it. If everything is working correctly, in about a minute, a code editor will pop up. Hopefully you're on a Mac, and Visual Studio shows up. If you are on a PC, there is a brief registration process that might show up before you can use Visual Studio Community edition.</li>
+	<li>In your favorite web browser, go to: <a href='https://pastebin.com/raw/nphdEi1z'>https://pastebin.com/raw/nphdEi1z</a> and copy-and-paste the code from the webpage into the code file opened up by Visual Studio, CmdLine.cs . It's important that you completely replace the text in CmdLine.cs with what is in the page I just linked you to. This is the fancy command-line tool I'm developing for my students.</li>
+	<li>Save the text file (file menu: File --> Save, or keyboard shortcut ctrl+s on windows, or command+s on mac).</li>
+	<li>Go back into Unity (alt + tab on windows, or command + tab on a mac)</li>
+	<li>Add a TextMesh Pro font. Here's how:<ol>
+		<li>If you're using version 2018, navigate the file menu: Window --> TextMeshPro --> Import TMP Essential Resources. Press the [import] button on the lower-right of the import package window.</li>
+		<li>If you're using version 2017 or earlier, you'll notice a bunch of errors popped up, don't worry, we're about to clean those up! We need to import TextMesh Pro, which is a free asset. Go to the Asset Store (file menu: Window --> Asset Store, or just press command+9), and after waiting for the store to load up (you may need to "Reload" the page by right-clicking on the Asset Store tab), search for, and import "TextMesh Pro". Press the [import] button on the lower-right of the import package window when it shows up.</li>
+	</ol></li>
+	<li>Create a new Empty Game Object (file menu: Game Object --> Create Empty, or press [Create ▾] in the Hierarchy panel, and choose 'Create Empty')</li>
+	<li>Select the new 'GameObject' that showed up in the Hierarchy by clicking on it. The Inspector should show you that it has nothing in it except for a Transform. Add the CmdLine script to this object (drag-and-drop the CmdLine script from the Project panel into the GameObject in the Hierarchy, or Click the [Add Component] button in the Inspector (at the far right?) and type CmdLine then press enter)</li>
+	<li>Run the game by pressing the big Play button (looks like ►) in the top-middle section of the screen.</li>
+	<li>You'll notice the Game view has a black tint, with white text. This is an emulation of something called the 'Command-line terminal'. It's what all the hackers use to do their hacking in the hacker movies (and in real life too).</li>
+	<li>If you type "help" and press enter, the system will show you some basic commands</li>
+	<li>Testing it out:<ol>
+		<li>If you're on a mac, try this:<ol>
+			<li>type "cmd" (without the quotes), then press enter</li>
+			<li>type "say hello" (without the quotes), then press enter</li>
+			<li>If it worked correctly, the 'unix bash' just accessed your operating system's 'say' command, and used it to say hello</li>
+		</ol></li>
+		<li>If you're on a PC, try this:<ol>
+			<li>type "cmd" (without the quotes)</li>
+			<li>type "dir" (without the quotes), then press enter</li>
+			<li>If it worked correctly, the 'cmd.exe' program was just accessed, and it printed out some details of your file system to Unity.</li>
+		</ol></li>
+	</ol></li>
+	<li>Pressing ~ (called 'tilde', sometimes called 'squiggly') and escape (upper-left of your keyboard) will turn the terminal on and off. While it's off, it should appear in 3D space, in the distance.</li>
+	<li>If you click into the Scene tab (next to the Game tab, probably near the top of your user interface), you might be able to see the command line from a different perspective, showing that it fully exists in 3D space. Click back into the Game tab to continue experimenting with the terminal if you'd like.</li>
+</ol>
+<p>When you're done experimenting, you probably want to click the Play (►) button again to un-check it. Don't forget to save your scene!</p>
+<p>This is very much a work in progress, but I think it's pretty cool. Why? 1) It bridges the rest of the functionality of your computer with Unity. Using this command line tool, you could start any other program. When I'm done with the tool, you'll be able to get terminal output (what developers call 'standard output') feedback from those programs in Unity too. That means simple integration of *all software* on a computer with Unity will essentially be done, assuming that the software can be used by a command-line terminal (which is often considered as necessary by developers anyway). But even better, 2) the command-line terminal is the standard computer-science teaching environment, so having it exist within Unity makes Unity immediately more accessible and useful to computer scientists at all levels, especially very experienced developers who have never done 3D game development before.</p>

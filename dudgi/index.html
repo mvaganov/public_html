@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Korean Listening Practice</title>
+  <link rel="stylesheet" href="style.css">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+KR:wght@400;700&display=swap"
+    rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+<style>body{flex-wrap:wrap}</style>
+<div id="obsolete-banner" style="flex:0 0 100%;box-sizing:border-box;margin-bottom:12px;border-radius:8px;position:relative;z-index:10000;background:#ffd54f;color:#000;padding:12px 16px;text-align:center;font:bold 18px/1.4 sans-serif;border-bottom:3px solid #c79a00;">
+  This page is no longer updated. Use the new version in Kongbuhey:
+  <a href="https://mvaganov.github.io/kongbuhey/listen_practice/" style="color:#0033cc;text-decoration:underline;">Listening practice &rarr; https://mvaganov.github.io/kongbuhey/listen_practice/</a>
+</div>
+  <div class="app-container">
+    <header class="top-nav">
+      <h1>듣기</h1>
+      <div style="display: flex; gap: 0.5rem;">
+        <button id="cloud-tts-toggle-btn" class="icon-btn" aria-label="Toggle Cloud TTS" title="Toggle Cloud TTS (Background Play)">
+          <i data-lucide="cloud-off" id="cloud-tts-icon"></i>
+        </button>
+        <button id="settings-toggle" class="icon-btn" aria-label="Settings">
+          <i data-lucide="settings"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-target="listening-mode">Listening</button>
+      <button class="tab-btn" data-target="test-mode">Test</button>
+    </div>
+
+    <main class="content-area">
+      <!-- Listening Mode -->
+      <section id="listening-mode" class="mode-section active">
+        <div class="card glass">
+          <h2>Listening Practice</h2>
+          <p class="subtitle">Listen to English first, then Korean repeated 3 times.</p>
+
+          <div class="display-area">
+            <div id="listen-status" class="status-text">Ready to start.</div>
+            <div id="listen-text" class="main-text korean-text hidden"></div>
+            <div id="listen-translation" class="sub-text hidden"></div>
+            <div id="listen-details" class="details-chips hidden"></div>
+          </div>
+
+          <div class="controls-group">
+            <button id="play-listen-btn" class="primary-btn pulse-hover">
+              <i data-lucide="play-circle"></i> Play Next Sentence
+            </button>
+            <button id="save-audio-btn" class="secondary-btn hidden" title="Save MP3s for this sentence">
+              <i data-lucide="download"></i>
+            </button>
+          </div>
+
+          <div class="batch-controls controls-group">
+            <button id="auto-play-btn" class="secondary-btn">
+              <i data-lucide="list-video"></i> <span id="auto-play-text">Auto-Play Batch (5)</span>
+            </button>
+            <button id="pause-batch-btn" class="secondary-btn hidden">
+              <i data-lucide="pause"></i> <span id="pause-batch-text">Pause</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Test Mode -->
+      <section id="test-mode" class="mode-section hidden">
+        <div class="card glass">
+          <div class="score-board">
+            <span class="score correct">Correct: <span id="score-correct">0</span></span>
+            <span class="score incorrect">Wrong: <span id="score-wrong">0</span></span>
+          </div>
+
+          <h2>Comprehension Test</h2>
+
+          <button id="test-repeat-btn" class="icon-btn large-icon hidden" aria-label="Repeat Audio">
+            <i data-lucide="volume-2"></i>
+          </button>
+
+          <div id="test-written-reveal" class="main-text korean-text hidden"></div>
+          <div id="test-translation-reveal" class="sub-text hidden"></div>
+          <div id="test-details" class="details-chips hidden"></div>
+
+          <div id="quiz-options" class="options-grid">
+            <!-- Options dynamically injected -->
+          </div>
+
+          <button id="test-next-btn" class="primary-btn pulse-hover">
+            <i data-lucide="play"></i> Generate Sentence
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Settings Overlay -->
+    <div id="settings-panel" class="overlay hidden">
+      <div class="overlay-content glass">
+        <div class="overlay-header">
+          <h2>Settings</h2>
+          <button id="settings-close" class="icon-btn"><i data-lucide="x"></i></button>
+        </div>
+
+        <div class="settings-form">
+          <fieldset class="setting-fieldset">
+            <legend>Audio Engine</legend>
+            <div class="checkbox-group">
+              <label><input type="checkbox" id="setting-cloud-tts"> Use Cloud TTS (Enables background play, requires internet)</label>
+            </div>
+          </fieldset>
+
+          <fieldset class="setting-fieldset">
+            <legend>Allowed Tenses</legend>
+            <div class="checkbox-group">
+              <label><input type="checkbox" id="setting-present" checked> Present</label>
+              <label><input type="checkbox" id="setting-past" checked> Past</label>
+              <label><input type="checkbox" id="setting-future" checked> Future</label>
+            </div>
+          </fieldset>
+
+          <fieldset class="setting-fieldset">
+            <legend>Allowed Formalities</legend>
+            <div class="checkbox-group">
+              <label><input type="checkbox" id="setting-informal" checked> Informal (요)</label>
+              <label><input type="checkbox" id="setting-formal" checked> Formal (습니다)</label>
+            </div>
+          </fieldset>
+
+          <fieldset class="setting-fieldset" id="disabled-items-fieldset">
+            <legend>Disabled Items</legend>
+            <div id="disabled-items-container" class="details-chips">
+              <!-- Disabled chips injected here -->
+            </div>
+          </fieldset>
+
+          <div class="setting-item">
+            <label for="setting-quiz-type">Quiz Answer Language</label>
+            <select id="setting-quiz-type">
+              <option value="english">English (Translate)</option>
+              <option value="korean">Korean (Transcription)</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <label for="setting-ko-voice">Korean Voice</label>
+            <select id="setting-ko-voice"></select>
+          </div>
+
+          <div class="setting-item">
+            <label for="setting-en-voice">English Voice</label>
+            <select id="setting-en-voice"></select>
+          </div>
+
+          <div class="setting-item">
+            <label for="setting-rate">Speech Speed (<span id="rate-value">1.0</span>x)</label>
+            <input type="range" id="setting-rate" min="0.5" max="1.5" step="0.1" value="1.0">
+          </div>
+
+          <div class="setting-item">
+            <label for="setting-batch-size">Batch Size</label>
+            <input type="number" id="setting-batch-size" min="1" max="1000" value="5">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+  <script>
+    lucide.createIcons();
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<body onload="start()">
+<script>
+var data = {};
+var meta = {};
+var diceSize = 6;
+var diceCount = 3;
+var diceRolls = 10000;
+var rollsDone = 0;
+
+function start() {
+    myGameArea.start();
+    restart();
+}
+
+function restart() {
+    // clear old
+    var min = diceCount;
+    var max = diceCount*diceSize+1
+    for(var i = min; i < max; i++) { data[i] = 0; }
+    // start new
+    diceCount = parseInt(document.getElementById("count").value);
+    diceSize = parseInt(document.getElementById("size").value);
+    diceRolls = parseInt(document.getElementById("rolls").value);
+    rollsDone = 0;
+    var min = diceCount;
+    var max = diceCount*diceSize;
+    for(var i = min; i < max; i++) { data[i] = 0; }
+}
+
+var myGameArea = {
+    canvas : document.createElement("canvas"),
+    start : function() {
+        this.canvas.width = 600;
+        this.canvas.height = 270;
+        this.context = this.canvas.getContext("2d");
+        document.body.insertBefore(this.canvas, document.body.childNodes[0]);
+        this.frameNo = 0;
+        this.interval = setInterval(update, 20);
+        },
+    clear : function() {
+        this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+}
+
+function getRandomInt(min, max) {
+  min = Math.ceil(min);
+  max = Math.floor(max);
+  return Math.floor(Math.random() * (max - min)) + min; //The maximum is exclusive and the minimum is inclusive
+}
+
+function roll() {
+    if(rollsDone < diceRolls) {
+        var value = 0;
+        for(var i = 0; i < diceCount; ++i) {
+            value += parseInt(Math.random() * diceSize)+1;
+        }
+        data[value]++;
+        rollsDone++;
+    }
+}
+
+function calculateData() {
+    meta.max = null;
+    meta.nonZero = 0;
+    for(var i in data) {
+        var v = data[i];
+        if(v && Number.isInteger(v)) {
+            meta.nonZero++;
+            if (meta.max == null || v > meta.max) { meta.max = v; }
+        }
+    }
+}
+
+function drawHistogram() {
+    var widthPerBar = myGameArea.canvas.width / meta.nonZero;
+    var margin = 1;
+    var ctx = myGameArea.canvas.getContext("2d");
+    var x = 0, y = 0, h;
+    var textHeight = 10;
+    var maxRollCount = meta.max;
+    if (!maxRollCount) { maxRollCount = 1; }
+    var barStartY = (myGameArea.canvas.height-textHeight*2)
+    var ratio = barStartY / maxRollCount;
+    for(var i in data) {
+        var v = data[i];
+        if(v && Number.isInteger(v)) {
+            ctx.fillText(i, x, barStartY+textHeight);
+            ctx.fillText(v, x, barStartY+textHeight*2);
+            h = (ratio * v);
+            y = barStartY - h;
+            ctx.fillRect(x+margin, y, widthPerBar-margin*2, h);
+            x += widthPerBar;
+        }
+    }
+}
+
+function update() {
+    myGameArea.clear();
+    myGameArea.frameNo += 1;
+    roll();
+    calculateData();
+    drawHistogram();
+}
+
+</script>
+<br>
+<br><input id="count" type=text placeholder="count" value="3">dice count
+<br><input id="size" type=text placeholder="size" value="6">dice size
+<br><input id="rolls" type=text placeholder="rolls" value="10000">number of rolls
+<br><button onmousedown="restart()">restart</button>
+</body>
+</html>

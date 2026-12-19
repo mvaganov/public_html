@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<style>
+canvas { background-color: #f1f1f1; }
+</style>
+</head>
+<body onload="startGame()">
+<script>
+function readcolors(e, force) {
+    e = e || window.event;
+    if(e.keyCode == 13 || force) {
+        var text = document.getElementById("inp");
+        var c = text.value.split (/[\s,\n]+/).filter(function(el) {return el.length != 0});
+        console.log(c.length)
+        var w = 5, h = 5, col=0,row=0;
+        var printable = c.length == 75;
+        if(!printable) {
+            var _w=c[0], _h=c[1];
+            var t = _w*_h;
+            printable = c.length == t+2;
+            if(printable){ w=_w;h=_h; }
+        }
+        if(c.length == 6 || c.length==8) {
+            var count=25;
+            var s=0;
+            if(c.length == 8) {
+                count = c[0]*c[1];
+                w=c[0],h=c[1];
+                c=c.slice(2,c.length);
+            }
+            printable=true;
+            var c_ = [c[0], c[1], c[2]];
+            var dr = c[3]-c[0],dg=c[4]-c[1],db=c[5]-c[2],
+                r=parseInt(c[0]),g=parseInt(c[1]),b=parseInt(c[2]),
+                ir=dr/(count-1),ig=dg/(count-1),ib=db/(count-1);
+            for(var i=0;i < count-2;++i){
+                r+=ir;g+=ig;b+=ib;
+                c_.push(parseInt(r));c_.push(parseInt(g));c_.push(parseInt(b));
+            }
+            c_.push(c[3]);c_.push(c[4]);c_.push(c[5]);
+            c=c_;
+        }
+        if(printable) {
+            var x = 0, y=0;
+            var ctx = myGameArea.canvas.getContext("2d");
+            for(var i=0;i<c.length;i+=3) {
+                var color = "rgb("+c[i]+","+c[i+1]+","+c[i+2]+")";
+                ctx.fillStyle = color;
+                ctx.fillRect(x, y, 20, 20);
+                col++;
+                if(col>=w){
+                    col=0;row++;
+                }
+                x = col*20; y = row*20;
+            }
+        }
+    }
+}
+
+function startGame() {
+    myGameArea.start();
+    readcolors(null,true);
+}
+
+var isRMB = function (e) {
+    e = e || window.event;
+    if ("which" in e) return e.which == 3; // Gecko (Firefox), WebKit (Safari/Chrome) & Opera
+    else if ("button" in e) return e.button == 2; // IE, Opera
+}
+
+var myGameArea = {
+    canvas : document.createElement("canvas"),
+    start : function() {
+        this.canvas.width = 320;
+        this.canvas.height = 240;
+        this.context = this.canvas.getContext("2d");
+        document.body.insertBefore(this.canvas, document.body.childNodes[0]);
+        this.frameNo = 0;
+        },
+    clear : function() {
+        this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+}
+</script>
+<br><textarea rows=6 cols=100 id="inp" autofocus type=text onkeypress="readcolors()" style="font-family:monospace"
+placeholder="input 10 RGB triplets... example:0 0 0   128 0 0   255 0 0   255 128 0   255 255 0   128 255 0   0 255 0   0 255 255   0 128 255   0 0 255"
+>    0 0 255 128 128 255 255 128 255 255 255 255 255 0 0
+    0 0 128 255 255 255 255 128 255 255 128 128 255 255 255
+255 255 255 128 128 255 255 128 255 255 128 128 255 255 255
+    0 0 128 255 255 255 255 128 255 255 255 255 128 0 0
+    0 0 255 128 128 255 255 255 255 255 128 128 255 0 0</textarea>
+</body>
+</html>

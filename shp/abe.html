@@ -1,0 +1,38 @@
+<style>
+    #back {
+        background-image: url(http://host.sonspring.com/css-rotator/images/rotator.php);
+        background-size: auto 100%;
+        width:500px;
+        animation: panning 10s infinite linear;
+    }
+    @keyframes panning {
+      0%  { background-position: 0 0; }
+      99% { background-position: 100% 0%; }
+      100%{ background-position: 0 0; }
+    }
+    #memetable {
+        background-image: url(abe_bw.png);
+        width: 100%; height: 300px; background-size: 580px 680px;
+        position: relative; /* allows divs inside to position themselves */
+    }
+    .textShadow {
+        color: black; -webkit-text-stroke: 4px black; /* thick black letters */
+        -webkit-user-select: none; /* Chrome/Safari */        
+        -moz-user-select: none; /* Firefox */
+        -ms-user-select: none; /* IE10+ */
+        /* deny text selection, not implemented in all browsers yet */
+        -o-user-select: none; user-select: none;
+    }
+    html {
+        text-align: left; color: white; font-family: cursive; font-size: 25pt;
+    }
+    #quote { position: absolute; left: 20px; top: 20px; width: 250; }
+</style>
+<div id="back">
+<div id="memetable">
+    <div id="quote" class="textShadow">Don't believe everything you read on the internet.
+        <br><div style="text-align:right;font-size:20pt;">- Abraham Lincoln</div></div>
+    <div id="quote">Don't believe everything you read on the internet.
+        <br><div style="text-align:right;font-size:20pt;">- Abraham Lincoln</div></div>
+</div>
+</div>

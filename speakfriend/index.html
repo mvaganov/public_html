@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<!-- modifiers to add to speech [[slnc 500]] [[rate 300]] -->
+<style>
+	#info { font-size: 20px; }
+	.final { color: #aaf; font-weight: normal; }
+	.interim { font-style: italic; font-weight: normal;
+	}
+	.completed { color: #0c5; font-weight: bold; }
+	#whattosay {
+		font-weight: normal;
+		color: #555;
+	}
+	#whattosay_alert {
+		font-weight: bold;
+		color: #800;
+	}
+	#progress_output {
+		font-size: 20pt;
+	}
+	#results {
+		font-size: 14px;
+		font-weight: bold;
+		border: 1px solid #ddd;
+		padding: 15px;
+		text-align: left;
+		min-height: 150px;
+	}
+	#div_start { float: right; }
+	a.c1 {font-weight: normal;}
+</style>
+<!-- Learn about this code on MDN: https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis/getVoices -->
+language: <select id="decide_language" onchange="decideLanguage()"></select><br>
+speak: <select id="decide_voice" onchange="decideVoice()"></select>&nbsp;&nbsp;&nbsp;&nbsp;
+listen: <select id="decide_listen" onchange="decidelisten()"></select><br><br>
+<textarea rows="10" cols="50" id="assignment">...The credit belongs to the man who is actually in the arena, whose face is marred by dust and sweat and blood, who strives valiantly, who errors and comes up short again and again, because there is no effort without error or shortcoming ... his place shall never be with those cold and timid souls who knew neither victory nor defeat.</textarea><br>
+<div id="correctly_said"></div>
+<button id="dialogTrigger" onclick="speak(ById('assignment').value);">hear the assignment</button>
+&nbsp;&nbsp;require repetition<input type="checkbox" id="chkRepetition" onclick="btn_chkRepetition()"></input>
+<span id="uiRepeition" style="display:none">
+&nbsp;&nbsp;repetitions<input id="fieldRepetitions" size=2 value="3"></input>
+&nbsp;&nbsp;each line<input type="checkbox" id="chkEachLine" checked=true></input>
+</span>
+<br><br>
+<div id="info">
+	<p id="info_start">Click on the microphone icon, then speak.</p>
+	<p id="info_no_speech" style="display:none">No speech was detected. You may need to adjust your <a href="//support.google.com/chrome/bin/answer.py?hl=en&amp;answer=1407892">microphone settings</a>.</p>
+	<p id="info_no_microphone" style="display:none">No microphone was found. Ensure that a microphone is installed and that<a href="//support.google.com/chrome/bin/answer.py?hl=en&amp;answer=1407892">microphone settings</a> are configured correctly.</p>
+	<p id="info_allow" style="display:none">Click the "Allow" button above to enable your microphone.</p>
+	<p id="info_denied" style="display:none">Permission to use microphone was denied.</p>
+	<p id="info_blocked" style="display:none">Permission to use microphone is blocked. To change, go to chrome://settings/contentExceptions#media-stream.<br>Loading the site using <a href="https://www.codegiraffe.com/speakfriend">'https://'</a> may also help resolve the problem</p>
+	<p id="info_upgrade" style="display:none">Web Speech API is not supported by this browser. Upgrade to <a href="//www.google.com/chrome">Chrome</a> version 25 or later.</p>
+</div>
+<div id="div_start">
+	<button id="start_button" onclick="startButton(event)">
+		<img alt="Start" id="start_img" src=
+			"https://www.google.com/intl/en/chrome/assets/common/images/content/mic.gif">
+	</button>
+</div>
+<div id="progress_output"></div>
+<div id="results">
+	<span id="completed"></span>
+	<span id="whattosay_alert"></span>
+	<span id="whattosay"></span>
+	<br>
+	<span class="final" id="final_span"></span>
+	<span class="interim" id="interim_span"></span>
+</div>
+<br><br>
+
+<script src="https://www.google.com/intl/en/chrome/assets/common/js/chrome.min.js"></script>
+<script src="mvaganov_strings.js"></script>
+<script src="langs.js"></script>
+<script src="mvaganov_speechrecognition.js"></script>
+<script>
+var selectedVoice = null;
+
+function splitWords(sentence) {
+	var quoteReplacement = String.fromCharCode(31);
+	var sentence_copy = sentence.slice(0);
+	var contractions = [];
+	for(var i = 0; i < sentence_copy.length; ++i) {
+		var c = sentence_copy[i];
+		if(c == '\'' && i > 0 && i < sentence_copy.length-1
+		&& tokenbreaks.indexOf(sentence_copy[i-1]) < 0
+		&& tokenbreaks.indexOf(sentence_copy[i+1]) < 0) {
+			contractions.push(i);
+			sentence_copy = replaceAt(sentence_copy, i, quoteReplacement);
+		}
+	}
+	var words = split(sentence_copy, tokenbreaks, false);
+	for(var word = 0; word < words.length; ++word) {
+		var rightQuoteIndex = words[word].indexOf(quoteReplacement);
+		if(rightQuoteIndex >= 0) {
+			words[word] = replaceAt(words[word], rightQuoteIndex, '\'');
+		}
+	}
+	return words;
+}
+
+function ById(id) { return document.getElementById(id); }
+/**
+@param text {string} what to say
+@param voice {string} (unused) voice to use to say it
+@param callback {function(error)} what to call when the voice is finished
+*/
+function speak(text, callback) {
+	var u = new SpeechSynthesisUtterance();
+	u.text = text;
+	u.voice = GetSelectedVoice(); //selectedVoice;
+	u.onend   = function ()  { if (callback) { callback(null); } };
+	u.onerror = function (e) { if (callback) { callback(e);    } };
+	speechSynthesis.speak(u);
+}
+
+function HandleChangeInVoiceList() {
+	populateVoiceList();
+	CreateLanguageDecisionList();
+	decideLanguage();
+}
+
+HandleChangeInVoiceList();
+if (typeof speechSynthesis !== 'undefined' && speechSynthesis.onvoiceschanged !== undefined) {
+	speechSynthesis.onvoiceschanged = HandleChangeInVoiceList;
+}
+
+function SetupEnterTriggers(textFieldName, whatToDo) {
+	var input = ById(textFieldName); // Get the input field
+	// Execute a function when the user releases a key on the keyboard
+	input.addEventListener("keyup", function(event) {
+		event.preventDefault(); // Cancel the default action, if needed
+		if (event.keyCode === 13 || event.keyCode === 10) { // new-line key(s)
+			whatToDo();
+		}
+	});
+};
+//SetupEnterTrigger("dialog", function(){ById("dialogTrigger").click();});
+function AssignmentRequiresRepeating() {
+	var chkRepetition = ById("chkRepetition");
+	return chkRepetition.checked;
+}
+
+function NumberOfTimesToRepeatEachLine() {
+	if(AssignmentRequiresRepeating()) {
+		var chkEachLine = ById("chkEachLine");
+		if(chkEachLine.checked) {
+			var fieldRepetitions = ById("fieldRepetitions");
+			return fieldRepetitions.value;
+		}
+	}
+	return 0;
+}
+
+function NumberOfTimesToRepeatEverything() {
+	if(AssignmentRequiresRepeating()) {
+		var chkEachLine = ById("chkEachLine");
+		if(!chkEachLine.checked) {
+			var fieldRepetitions = ById("fieldRepetitions");
+			return fieldRepetitions.value;
+		}
+	}
+	return 0;
+}
+
+function btn_chkRepetition() {
+	var uiRepeition = ById("uiRepeition");
+	uiRepeition.style.display = (AssignmentRequiresRepeating()?'inline':'none');
+	dialog_currentAllPhrases = "";
+	populateAssignment();
+}
+
+function showInfo(s) {
+	var info = ById("info");
+	if (s) {
+		for (var child = info.firstChild; child; child = child.nextSibling) {
+			if (child.style) {
+				child.style.display = child.id == s ? 'inline' : 'none';
+			}
+		}
+		info.style.visibility = 'visible';
+	} else {
+		info.style.visibility = 'hidden';
+	}
+}
+
+function ClearSelect(select) {
+	for (var i = select.options.length-1; i >= 0; i--) {
+		select.options[i] = null;
+	}
+	select.selectedIndex = 0;
+	return select;
+}
+
+function GetCurrentSpeakerCode(decide_voice = null) {
+	if(!decide_voice) { decide_voice = ById("decide_voice"); }
+	var v = decide_voice.options[decide_voice.selectedIndex].value;
+	return breakApartLangCode(v.substring(v.indexOf('#')+1));
+}
+
+function GetSelectedVoice(decide_voice = null) {
+	if(!decide_voice) { decide_voice = ById("decide_voice"); }
+	var v = decide_voice.options[decide_voice.selectedIndex].value;
+	var delimeter = v.indexOf('#');
+	var name = v.substring(0, delimeter);
+	var code = breakApartLangCode(v.substring(delimeter+1));
+	var voices = database_talk[code[0]][code[1]];
+	for(var i = 0; i < voices.length; ++i) {
+		if(voices[i].name == name) {
+			return voices[i];
+		}
+	}
+	return null;
+}
+
+function GetSelectedListen(decide_listen = null) {
+	if(!decide_listen) { decide_listen = ById("decide_listen"); }
+	return decide_listen.options[decide_listen.selectedIndex].value;
+}
+
+function UpdateChoiceOptionsFor(languageCode) {
+	var decide_voice = ClearSelect(ById("decide_voice"));
+	var table_dialects = database_talk[languageCode];
+	var earliestIndex = database_listoflangs.length; // to give priority to languages
+	for(k in table_dialects) {
+		var table_voice = table_dialects[k];
+		voices = table_voice;
+		for(var i = 0; i < voices.length; ++i) {
+			// console.log(voices[i].name);
+			decide_voice.options.add(new Option(
+				((voices[i].localService    )?"":"*")+
+				voices[i].name+" ("+voices[i].lang+")",
+				voices[i].name+"#"+voices[i].lang));
+			var indexInBigList = database_listoflangs.indexOf(voices[i].lang.toLowerCase());
+			if(indexInBigList >= 0 && indexInBigList < earliestIndex) {
+				earliestIndex = indexInBigList;
+				decide_voice.selectedIndex = decide_voice.options.length-1;
+			}
+			// if(indexInBigList < 0) {
+			//     console.log(indexInBigList+" for "+voices[i].lang);
+			// }
+		}
+	}
+	var currentSpeakerCode = GetCurrentSpeakerCode(decide_voice);
+	var understoodDialectCodes = GetAllUnderstoodDialectCodes(languageCode,
+		GetDialectsFor(languageCode, false));
+	// console.log(languageCode);
+	// console.log(understoodDialectCodes);
+	var decide_listen = ClearSelect(ById("decide_listen"));
+	for(var udc = 0; udc < understoodDialectCodes.length; udc++) {
+		var codes = breakApartLangCode(understoodDialectCodes[udc]);
+		// console.log(codes);
+		var table_dialects = database_listen[codes[0]];
+		decide_listen.options.add(new Option(table_dialects[codes[1]], understoodDialectCodes[udc]));
+		if(decide_listen.selectedIndex == 0
+		&& codes[1] == currentSpeakerCode[1]) {
+			decide_listen.selectedIndex = udc;
+		}
+	}
+}
+
+function decideVoice() {
+	var decide_voice = ById("decide_voice");
+	selectedVoice = GetSelectedVoice(decide_voice);
+	console.log(selectedVoice.name);
+}
+function decidelisten() {
+	console.log("TODO decide listen? "+GetSelectedListen());
+}
+
+function CreateLanguageDecisionList() {
+	var decide_language = ById('decide_language');
+	ClearSelect(decide_language);
+	for(var k in database_talk) {
+		var langname = database_langcodes[k]
+		if(k == 'zh') {
+			langname = 'Chinese (中文)';
+		}
+		decide_language.options.add(new Option(langname, k));
+	}
+}
+
+function decideLanguage() {
+	var decide_language = ById('decide_language');
+	// console.log(decide_language.selectedIndex+" out of "+decide_language.options.length);
+	if(decide_language.options.length <= 0) { return; }
+	var langCode = decide_language.options[decide_language.selectedIndex].value;
+	// console.log(langCode);
+	// console.log(GetDialectsFor(langCode));
+	// console.log(GetAllUnderstoodDialectCodes(langCode));
+	UpdateChoiceOptionsFor(langCode);
+}
+
+// pick the language
+// pick the voice
+// press a button to have the voice read the text
+// read the text, and the listener checks each word in sequence.
+
+showInfo('info_start');
+
+var msr = new mvaganov_speechrecognition(doTheThing, showInfo);
+function startButton(event) {
+	populateAssignment();
+	msr.toggleRecognitionButtonHandler(event);
+}
+
+function interruptSpeak(text) {
+	if(msr.recognizing) { msr.recognition.stop(); }
+	speak(text, function(){ if(!msr.recognizing) { msr.recognition.start(); }});
+}
+
+function isSwearword(word) {
+	return word.indexOf('*') >= 0 || word.indexOf('#') >= 0;
+}
+
+// spask -> speech+task
+// {language} / {dialect} / [voices]
+var dialog_currentAllPhrases = "";
+var dialog_allPhraseTokens = []; // all phrases to speak
+var dialog_currentPhraseIndex = 0;
+var dialog_phrase = ""; // what the user must speak
+var dialog_words = []; // each word separated from the phrase to speak
+var dialog_indexSrc = []; // where, in the original phrase string, each word comes from
+var dialog_currentWordInPhrase = 0;
+var dialog_timesPhraseRepeated = 0;
+var dialog_completed = ""; // what has been correctly spoken
+var dialog_timesAllPhrasesRepeated = 0;
+var dialog_phraseError = 0;
+var dialog_anyPhraseError = 0;
+var dialog_finished_line = "<img src='https://upload.wikimedia.org/wikipedia/commons/thumb/b/bd/Checkmark_green.svg/277px-Checkmark_green.svg.png' height=50>";
+var dialog_finished_line_perfect = "<img src='https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Gold_Star.svg/240px-Gold_Star.svg.png' height=50>";
+var dialog_finished_all = "<img src='https://d30y9cdsu7xlg0.cloudfront.net/png/396963-200.png' height=50>";
+var dialog_finished_all_perfect = "<img src='http://www.codegiraffe.com/speakfriend/star_trophy.png' height=50>";
+var dialog_allfinished = false;
+//"<img src=\'https://developers.google.com/web/fundamentals/images/ic_thumb_up_black_48dp.png?hl=pt-br\' width=100>";
+
+
+function populateAssignment() {
+	var a = ById("assignment");
+	if(a.value != dialog_currentAllPhrases) {
+		dialog_currentAllPhrases = a.value;
+		dialog_allPhraseTokens = split(dialog_currentAllPhrases, ["\n","\r"], false);
+		dialog_currentPhraseIndex = -1;
+		dialog_anyPhraseError = 0;
+		dialog_phraseError = 0;
+		dialog_allfinished = false;
+		Dialog_NextPhrase();
+	}
+}
+function Dialog_UpdateWhatToSayUI(wordsToSingleOut = 0, singleOutColor = "#080") {
+	var whattosay = ById("whattosay");
+	var whattosay_alert = ById("whattosay_alert");
+	// console.log("???"+ whattosay.innerHTML+" "+dialog_currentWordInPhrase);
+	// console.log(dialog_words);
+	// console.log(dialog_phrase);
+	// console.log(dialog_indexSrc);
+	whattosay_alert.innerHTML = "";
+	if(wordsToSingleOut > 0) {
+		whattosay_alert.style.color = singleOutColor;
+		for(var i = dialog_currentWordInPhrase; 
+		i < dialog_words.length && i < dialog_currentWordInPhrase+wordsToSingleOut; ++i) {
+			whattosay_alert.innerHTML += dialog_words[i] + " ";
+		}
+	}
+	if(dialog_currentWordInPhrase+wordsToSingleOut < dialog_indexSrc.length) {
+		whattosay.innerHTML = dialog_phrase.substring(
+			dialog_indexSrc[dialog_currentWordInPhrase+wordsToSingleOut]);
+	} else {
+		whattosay.innerHTML = "";
+	}
+}
+function Dialog_NextPhrase() {
+	dialog_currentPhraseIndex++;
+	var justFinished = false;
+	if(dialog_currentPhraseIndex >= dialog_allPhraseTokens.length) {
+		dialog_currentPhraseIndex = 0;
+		dialog_timesAllPhrasesRepeated++;
+		justFinished = true;
+	}
+	if(dialog_allPhraseTokens.length == 0) { return; }
+	dialog_phrase = dialog_allPhraseTokens[dialog_currentPhraseIndex];
+	dialog_timesPhraseRepeated = 0
+	dialog_currentWordInPhrase = 0;
+	dialog_words = splitWords(dialog_phrase);
+
+	for(var i = dialog_words.length-1; i >= 0; --i) {
+		// validate that a word is legitimate here.
+		if(dialog_words[i].length == 0) // empty words go away
+		{
+			dialog_words.splice(i,1); // remove this bad word
+		}
+	}
+	//console.log(dialog_words);
+	dialog_indexSrc = [];
+	var idx = -1;
+	for(var i = 0; i < dialog_words.length; ++i) {
+		idx = dialog_phrase.indexOf(dialog_words[i], idx+1);
+		// var expectingSwearword = isSwearword(dialog_words[i]);
+		// console.log(idx+": "+dialog_words[i] +
+		// 	(expectingSwearword?"<swear word>":""));
+		dialog_indexSrc.push(idx);
+	}
+	if(!justFinished) {
+		Dialog_UpdateWhatToSayUI(2);
+	}
+}
+
+populateAssignment();
+
+function doTheThing() {
+	if(dialog_allfinished){return;}
+	// var a = ById("assignment").value;
+	var thisIsInterim = false;
+	var spokenWords = splitWords(msr.final_transcript);
+	if(spokenWords.length == 0) {
+		spokenWords = splitWords(msr.interim_transcript);
+		// console.log("interim");
+		thisIsInterim = true;
+	}
+	// console.log("words spoken:");
+	// console.log(spokenWords);
+	if(spokenWords.length == 0) {
+		return;
+	}
+	var loopcounter = 0;
+	while(spokenWords.length > 0) {
+		var saidTheWord;
+		var saidNoneOfTheWords = false;
+		var expectedWord = "";
+		var lineCompleted = false;
+
+		var loopcounter2 = 0;
+		do {
+			// console.log("A");
+			saidTheWord = false;
+			if(dialog_currentWordInPhrase >= dialog_words.length) {
+				console.log("done!");
+				lineCompleted = true;
+				break;
+			}
+			expectedWord = dialog_words[dialog_currentWordInPhrase].toLowerCase();
+			var expectingSwearword = isSwearword(expectedWord);
+			// console.log("B");
+			for(var i = 0; i < spokenWords.length && !saidTheWord; ++i) {
+				// console.log("C");
+				var wordIsLegit = false;
+				// "and" in place of "&"" is legic
+				if(expectedWord == "and" && spokenWords[i] == "&"
+				|| expectedWord == "&" && spokenWords[i] == "and") {
+					wordIsLegit = true;
+				}
+				// console.log("C.1");
+				var spokeSwearWord = isSwearword(spokenWords[i]);
+				// swear words are legit
+				if(!wordIsLegit && (spokeSwearWord && (expectingSwearword // expected and got a swearword
+				|| spokenWords[i][0] == expectedWord[i][0])) // didn't expect a swearword, but it starts with the same letter as what was expected
+				) {
+					wordIsLegit = true;
+				}
+				// console.log("C.2");
+				if(wordIsLegit || spokenWords[i].toLowerCase() == expectedWord) { // the word was said correctly
+					// console.log("heard "+expectedWord+(expectingSwearword?"<swear word>":""));
+					dialog_completed += expectedWord+" ";
+					dialog_currentWordInPhrase++;
+					spokenWords.splice(0, i+1);
+					saidTheWord = true;
+				}
+				// console.log("D");
+			}
+			// if none of the words were said
+			if(saidTheWord) {
+				Dialog_UpdateWhatToSayUI(5);
+			} else {
+				saidNoneOfTheWords = true;
+			}
+			// console.log("E");
+			if(loopcounter2++ > 10000) {
+				console.log("loopcounter2 failed... ");
+				console.log(spokenWords);
+				break;
+			}
+		} while(saidTheWord);
+		// console.log("F");
+
+		var completedSpan = ById("completed");
+		completedSpan.innerHTML = dialog_completed;
+
+		if(lineCompleted) {
+			var progress_output = ById("progress_output");
+			if(dialog_timesPhraseRepeated < NumberOfTimesToRepeatEachLine()) {
+				dialog_currentWordInPhrase = 0;
+				dialog_timesPhraseRepeated++;
+			}
+			//else if(dialog_currentPhraseIndex < dialog_allPhraseTokens.length) {
+			Dialog_NextPhrase();
+			completedSpan.innerHTML += "<br>";
+			console.log(dialog_phraseError);
+			progress_output.innerHTML += ((dialog_phraseError == 0)
+					?dialog_finished_line_perfect
+					:dialog_finished_line);
+			dialog_phraseError = 0;
+			if(dialog_currentPhraseIndex == 0 &&
+			(NumberOfTimesToRepeatEverything() == 0
+			|| dialog_timesAllPhrasesRepeated >= NumberOfTimesToRepeatEverything())) {
+				progress_output.innerHTML += ((dialog_anyPhraseError == 0)
+					?dialog_finished_all_perfect
+					:dialog_finished_all);
+				console.log("All complete!");
+				if(msr.recognizing) { msr.recognition.stop(); }
+				dialog_allfinished = true;
+				break;
+			} else {
+				Dialog_UpdateWhatToSayUI(8);
+			}
+		} else {
+			if(!dialog_allfinished && !thisIsInterim
+			&& dialog_currentWordInPhrase < dialog_words.length) {
+				var errorWordsToSay = 3;
+				var wordsToSpeak = "";
+				for(var i = dialog_currentWordInPhrase; 
+				i < dialog_words.length && i < dialog_currentWordInPhrase + errorWordsToSay; 
+				++i) {
+					wordsToSpeak += dialog_words[i] + " ";
+				}
+				interruptSpeak(wordsToSpeak);
+				Dialog_UpdateWhatToSayUI(errorWordsToSay, "#800");
+				dialog_phraseError++;
+				dialog_anyPhraseError++;
+			}
+			if(saidNoneOfTheWords) {
+				spokenWords = [];
+			}
+		}
+		if(loopcounter++ > 10000) {
+			console.log("loopcounter failed... ");
+			console.log(spokenWords);
+			break;
+		}
+	}
+	msr.final_transcript = "";
+	msr.interim_transcript = "";
+	// msr.m_final_span.innerHTML = "";
+	// msr.m_interim_span.innerHTML = "";
+}
+
+</script>

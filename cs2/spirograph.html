@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<style>
+canvas { background-color: #ffffff; }
+</style>
+</head>
+<body onload="startGame()">
+<script>
+function componentToHex(c) {
+    c = c|0;
+    var hex = c.toString(16);
+    return hex.length == 1 ? "0" + hex : hex;
+}
+function rgbToHex(r, g, b) {
+    return "#" + componentToHex(r) + componentToHex(g) + componentToHex(b);
+}
+function startGame() {
+    myGameArea.start();
+}
+function v2add(v, toAdd) {
+    v.x += toAdd.x
+    v.y += toAdd.y
+}
+function getPoint(angle, radius) {
+    return {x: Math.cos(angle) * radius, y: Math.sin(angle) * radius}
+}
+function drawLine(start, end, color="#000") {
+    var ctx = myGameArea.canvas.getContext("2d");
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.moveTo(start.x,start.y);
+    ctx.lineTo(end.x,end.y);
+    ctx.stroke();
+}
+var angle = 0
+var radius = 10000
+var r=0, g=0, b=0
+var angleGro = 5.0 / 180 * Math.PI;
+var radGro = 1;
+function updateGameArea() {
+    myGameArea.frameNo += 1;
+    s = getPoint(angle, radius)
+    e = getPoint(angle + angleGro, radius*2)
+    v2add(s, centerP)
+    v2add(e, centerP)
+    drawLine(s, e, rgbToHex(r,g,b))
+    angle += angleGro;
+    radius+= radGro;
+    r += 1
+    g += 2
+    b += 3
+    r=r%256
+    g=g%256
+    b=b%256
+    if (s.x < -myGameArea.canvas.width/4 || s.y < -myGameArea.canvas.height/4) {
+        angleGro = (Math.random() * 90) * Math.PI / 180
+        radGro = (Math.random() * 3)
+        angle = 0
+        radius = 0
+    }
+}
+var centerP = {x:300,y:300};
+var myGameArea = {
+    canvas : document.createElement("canvas"),
+    start : function() {
+        this.canvas.width = 600;
+        this.canvas.height = 600;
+        centerP = {x:this.canvas.width/2,y:this.canvas.height/2}
+        this.context = this.canvas.getContext("2d");
+        document.body.insertBefore(this.canvas, document.body.childNodes[0]);
+        this.frameNo = 0;
+        this.interval = setInterval(updateGameArea, 20);
+        },
+    clear : function() {
+        this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+}
+</script>
+</body>
+</html>

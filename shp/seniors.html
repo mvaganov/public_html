@@ -1,0 +1,26 @@
+<script>
+
+var digits = ['0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'];
+var r = 
+  function(min, max){ return digits[Math.floor(Math.random()*(max-min))+min] }
+
+window.onload = function()
+{
+    //var colors  = [ "#ff0000", "#aa0000", "#ff2233", "#ff" ];
+    var current = 0;
+	console.log(JSON.stringify(document.body));
+    setInterval(function()
+    {
+		var color = "#"
+		+r(8,16)+r(0,16)
+		+r(0,3)+r(0,16)
+		+r(0,3)+r(0,16)
+		;
+		console.log(color);
+		document.body.style.backgroundColor = color;
+        // current = (current + 1) % colors.length;
+    }, 100);
+};
+</script>
+
+<div style="font-size: 100pt;color: white;text-align: center;font-family: sans-serif">SENIORS!<br>2019</div>

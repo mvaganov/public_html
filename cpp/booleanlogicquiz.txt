@@ -1,0 +1,90 @@
+#include <iostream>
+using namespace std;
+#include <stdlib.h>
+
+int main()
+{
+	// seed the "random" quiz generation
+	int seed;
+	cout << "\"seed\" the quiz with a number!" << endl;
+	cin >> seed;
+	srand(seed);
+	// variable to store user input to question
+	char userGuess;
+	// variables used to generate random questions
+	int var1, var2, logicalOp, booleanOp;
+	bool var3;
+	// arrays for printing out information
+	char* logicalOperations[6]={"==","!=","<",">","<=",">="};
+	char* booleanOperations[3]={"&&","||","^"};
+	char* booleanOperationsDetail[3] = {
+		"both must be true",
+		"at least one must be true",
+		"only one can be true"};
+	// constants that can go into switch statements
+	const int EQ=0, NEQ=1, LT=2, GT=3, LTE=4, GTE=5,
+				AND = 0, OR = 1, XOR = 2;
+	// keep doing the following (asking questions)
+	do
+	{
+		// randomly generate the question
+		var1 = rand() % 10;
+		var2 = rand() % 10;
+		var3 = (rand() % 2) != 0;
+		logicalOp = rand() % 6;
+		booleanOp = rand() % 3;
+		// print out the random question
+		cout<< "\t\tif(" << var1 << " " 
+			<< logicalOperations[logicalOp] 
+			<< " " << var2 << " " 
+			<< booleanOperations[booleanOp] 
+			<< " " << (var3?"true":"false") 
+			<< ")\n\t\t\tcout << \"t\" << endl;"
+				"\n\t\telse\n\t\t\t"
+				"cout << \"f\" << endl;" << endl;
+		// ask the user for their guess
+		cout<< "What is the output? (t or f, q to quit)"
+			<< endl;
+		cin >> userGuess;
+		// calculate answer. first, the logical operation
+		bool resultA;
+		switch(logicalOp){
+			case EQ:	resultA = var1 == var2;	break;
+			case NEQ:	resultA = var1 != var2;	break;
+			case LT:	resultA = var1 <  var2;	break;
+			case GT:	resultA = var1 >  var2;	break;
+			case LTE:	resultA = var1 <= var2;	break;
+			case GTE:	resultA = var1 >= var2;	break;
+		}
+		// then the boolean algebra
+		bool resultB;
+		switch(booleanOp){
+			case AND:	resultB = resultA && var3;	break;
+			case OR:	resultB = resultA || var3;	break;
+			case XOR:	resultB = resultA ^  var3;	break;
+		}
+		// show logic, step-by-step
+		cout<< " "<< var1 << " " 
+			<< logicalOperations[logicalOp] 
+			<< " " << var2 << " " 
+			<< booleanOperations[booleanOp]
+			<< " " << (var3?"true":"false") << endl;
+		cout<< " " << (resultA?"true":"false") 
+			<< ' ' << booleanOperations[booleanOp] 
+			<< " " << (var3?"true":"false") << " <-- "
+			<< booleanOperationsDetail[booleanOp] << endl;
+		cout<< "     " << (resultB?"true":"false") << endl;
+		// calculate if user was right or wrong
+		bool userIsCorrect = 
+			( resultB && userGuess == 't') ||
+			(!resultB && userGuess == 'f');
+		// tell user if they were right or wrong
+		if(userIsCorrect)
+			cout << "YOU WERE RIGHT!" << endl;
+		else if(!userIsCorrect)
+			cout << "Try the next one." << endl;
+	}
+	// do the above as long as the user doesn't want to quit
+	while(userGuess != 'q');
+	return 0;
+}

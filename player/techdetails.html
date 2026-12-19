@@ -1,0 +1,86 @@
+the dialog/quest script uses a type-informable JSON-like script that is compiled directly into C# objects at runtime using C# reflection. Here's an example (the kitty's dialog script):
+<pre>
+#type B NS.StateMachine.Branch
+#type S NS.Story.Say
+#type O NS.Story.Option
+#type A NS.Story.AdvanceTo
+#type R NS.Story.Arrow
+#type T NS.Task
+#type +T NS.Story.AcceptTask
+#type if NS.Story.If
+#type c NS.Story.Cmd
+#type do NS.Story.Do
+[
+	B{name:init list:[
+		S{text:"" portraitArea:TopRight portrait:Scratch_Head portraitScale:.5 bgcolor:#0ff8 keepOnScreen: true textPadding:[0,0,50,0]}
+		do{cmd:"(SetRole(kitty,(GetObject(npc))))"} //c{cmd:"omu (SetRole(kitty,(GetObject(npc))))"}
+		if{condition:((player,'TaskLog',_kitty_greens) == 0) then:[
+			A{next:starving}
+		]Else[
+			A{next:hifriend}
+		]}
+	]}
+	B{name:starving,list:[
+		S{text:"I'm starving..."}
+		A{next:options}
+	]}
+	B{name:options,list:[
+		if{condition:((player,'Inventory',green) >= 2) then:[
+			S{text:"Are those greens in your inventory?"}
+			O{next:thanks text:"Yes. Here, have some greens"}
+			O{next:bargain text:"What will you give me for these greens?"}
+		]Else:[
+			O{next:bargain,text:'Can I help you?'}
+		]}
+		O{next:starving,text:'Hi, how are you doing?'}
+		O{next:END text:'(end conversation)'}
+
+	]}
+	B{name:bargain,list:[
+		S{text:"Can you please give me some greens?\nI don't have anything I can give in return, except my good will."}
+		A{next:bargainopt}
+	]}
+	B{name:bargainopt,list:[
+		O{next:whatgreens,text:'What greens?'}
+		O{next:howdothat,text:'How am I supposed to do that?'}
+		O{next:accept,text:'Yes, I will help you.'}
+		O{next:options,text:'(show no interest)'}
+	]}
+	B{name:howdothat,list:[
+		S{text:"Wander around over there, in that direction."}
+		R{fromName:scratchArrow toName:platform count:20 radius:0.25}
+		S{text:"I think you will find greens there. Move close to harvest them, you can check your inventory to see how many you have."}
+		A{next:bargainopt}
+	]}
+	T{id:"kitty_greens" title:"To Help a Green-Starved Kitty"
+		text:"Kitty needs some greens.\nApproach the greens and gather them, then go back to kitty."
+		cost:{green:2,_kitty_greens:1}
+		order:[green,_kitty_greens]
+		progWatch:{
+			green:{name:"harvest greens",store:(player,'Inventory'),finishedText:"harvested"}
+			_kitty_greens:{name:"share greens with kitty",store:(player,'TaskLog'),finishedText:"shared"}
+		}
+	}
+	B{name:accept,list:[
+		+T{taskID:kitty_greens}
+		S{text:"Come back after you harvest a few. Thanks for helping me out, I could use a friend right now."}
+		A{next:options}
+	]}
+	B{name:whatgreens,list:[
+		S{text:"You know, greens. The thing you eat.\nAfter a while, you start to get slow, and you'll eventually just... stop.\nUnless you eat greens."}
+		A{next:options}
+	]}
+	B{name:thanks list:[
+		S{text:"Thank you so much!"}
+		//c{cmd:"dset (player,'TaskLog') _kitty_greens 1"}
+		//c{cmd:"dadd (player,'Inventory') green -2"}  // TODO get the task to do this automatically
+		c{cmd:"dadd -c (GetRolePlayer(kitty)) ('Inventory') green 2"}
+		O{next:END text:'(end conversation)'}
+	]}
+	B{name:hifriend,list:[
+		S{text:"Hi friend!"}
+		O{next:END text:'(end conversation)'}
+	]}
+	B{name:END list[c{cmd:"omu (End())"}]}
+]
+</pre>

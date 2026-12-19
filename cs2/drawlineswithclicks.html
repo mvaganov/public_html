@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<style>
+canvas { background-color: #f1f1f1; }
+</style>
+</head>
+<body  oncontextmenu="rightclick();return false;" onload="startGame()">
+<script>
+
+function startGame() {
+    myGameArea.start();
+    document.addEventListener("click", clickEvent);
+}
+
+var isRMB = function (e) {
+    e = e || window.event;
+    if ("which" in e) return e.which == 3; // Gecko (Firefox), WebKit (Safari/Chrome) & Opera
+    else if ("button" in e) return e.button == 2; // IE, Opera
+}
+
+function rightclick() {
+    var rect = myGameArea.canvas.getBoundingClientRect();
+    clickEvent({ // generate a right-click event
+        which:3, // right click
+        offsetX:event.clientX-rect.left,
+        offsetY:event.clientY-rect.top
+    });
+}
+var startX = null, startY = null, endX = null, endY = null;
+var clickEvent = function(e) {
+    var x = e.offsetX, y = e.offsetY;
+    if(startX && startY) {
+        endX = x; endY = y;
+        var ctx = myGameArea.canvas.getContext("2d");
+        ctx.beginPath();
+        if(!isRMB(e)) {
+            ctx.moveTo(startX,startY);
+            ctx.lineTo(endX,endY);
+        } else {
+            var dx = endX-startX, dy = endY-startY;
+            var dist = Math.sqrt(dx*dx+dy*dy);
+            ctx.arc(startX,startY,dist,0,2*Math.PI);
+        }
+        ctx.stroke();
+        startX = startY = null;
+    } else {
+        startX = x; startY = y;
+        var ctx = myGameArea.canvas.getContext("2d");
+        ctx.beginPath();
+        ctx.arc(startX,startY,0.125,0,2*Math.PI);
+        ctx.stroke();
+    }
+}
+
+var myGameArea = {
+    canvas : document.createElement("canvas"),
+    start : function() {
+        this.canvas.width = 320;
+        this.canvas.height = 240;
+        this.context = this.canvas.getContext("2d");
+        document.body.insertBefore(this.canvas, document.body.childNodes[0]);
+        this.frameNo = 0;
+        },
+    clear : function() {
+        this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+}
+</script>
+click to draw lines
+</body>
+</html>

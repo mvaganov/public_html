@@ -1,0 +1,9 @@
+<script>
+function Voice_Speak(text) {
+	var u = new SpeechSynthesisUtterance();
+	u.text = text;
+	speechSynthesis.speak(u);
+}
+Voice_Speak("Hello World!"); // will not work because speech-synthesis requires a user event
+</script>
+<button id="voicedo" onclick="Voice_Speak('Hello World!');">talk</button>

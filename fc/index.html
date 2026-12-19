@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Flash Cards</title>
+	<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Source+Code+Pro:wght@400;600&family=Lato:wght@300;400;700&display=swap"
+		rel="stylesheet">
+	<link rel="stylesheet" href="style.css">
+	<script src="dexie.min.js"></script>
+</head>
+
+<body>
+<div id="obsolete-banner" style="position:relative;z-index:10000;background:#ffd54f;color:#000;padding:12px 16px;text-align:center;font:bold 18px/1.4 sans-serif;border-bottom:3px solid #c79a00;">
+  This page is no longer updated. Use the new version in Kongbuhey:
+  <a href="https://mvaganov.github.io/kongbuhey/fc2/" style="color:#0033cc;text-decoration:underline;">Flash cards &rarr; https://mvaganov.github.io/kongbuhey/fc2/</a>
+</div>
+
+	<header>
+		<div class="app-title">공부:Study<span>Cards</span></div>
+		<button class="mode-toggle" id="modeToggle" onclick="toggleMode()">✏️ Learn Mode</button>
+	</header>
+
+	<!-- EDIT PANEL -->
+	<div class="panel active" id="editPanel">
+		<div class="edit-card">
+			<div class="sources-header">
+				<div class="edit-label" style="margin-bottom:0">Data Sources</div>
+				<div class="sources-subhint">Click a row to edit · Toggle checkbox to include</div>
+			</div>
+			<div class="sources-list" id="sourcesList"></div>
+			<button class="add-source-btn" onclick="addSource()">+ Add Data Source</button>
+			<button class="notable-source-btn" onclick="generateNotableSource()">⭐ Generate Notable Cards
+				Source</button>
+			<div class="notable-error" id="notableError"></div>
+			<div class="divider-rule"></div>
+			<div class="load-section-header">
+				<div class="edit-label" style="margin-bottom:0">Load into Flashcards</div>
+				<div id="selectedSummary"
+					style="font-size:12px;color:var(--ink-faint);font-style:italic;"></div>
+			</div>
+			<div class="edit-hint">All checked sources will be combined and deduplicated into the active
+				deck.</div>
+			<button class="load-btn" onclick="loadCards()">Load Flashcards</button>
+			<div class="load-status" id="loadStatus"></div>
+		</div>
+	</div>
+
+	<!-- LEARN PANEL -->
+	<div class="panel" id="learnPanel">
+		<div class="learn-meta">
+			<div>
+				<span class="deck-count" id="deckCount">0 cards</span><br>
+				<button class="mode-toggle" onclick="shuffleDeck()">Shuffle</button>
+			</div>
+			<div>
+				<span id="modeLabel">Stage: front</span><br>
+				<div style="display: flex; gap: 8px;">
+					<button class="mode-toggle" onclick="flipFlashcard()">Switch Sides</button>
+					<label id="spellingTestUiToggle" class="toggle-switch-wrap"
+						onclick="toggleSpellingTestFn()">
+						<div class="toggle-label label-caps">Spelling Test<br>
+							<div class="toggle-track" id="spellingTestTrack">
+								<div class="toggle-thumb"></div>
+							</div>
+						</div>
+					</label>
+				</div>
+			</div>
+			<div>
+				<label class="toggle-switch-wrap" onclick="toggleAlwaysSpeakFn()">
+					<div class="toggle-label label-caps">Always Pronounce<br>
+						<div class="toggle-track" id="alwaysSpeakTrack">
+							<div class="toggle-thumb"></div>
+						</div>
+					</div>
+				</label>
+			</div>
+		</div>
+
+		<!-- DECK VISUALIZATION -->
+		<div class="deck-viz-wrap" id="deckVizWrap">
+			<div class="deck-viz-toolbar">
+				<button class="deck-viz-toggle label-caps" id="deckVizToggleBtn"
+					onclick="toggleDeckViz()">
+					<span class="deck-viz-toggle-arrow" id="deckVizArrow">▶</span>
+					Deck Overview
+				</button>
+				<div class="deck-viz-actions label-caps">
+					<button class="dv-action-btn label-caps" id="backCardBtn" onclick="goBack()"
+						style="display:none">←
+						Back</button>
+					<span class="dv-action-sep" id="backCardSep" style="display:none">·</span>
+					<button class="dv-action-btn label-caps" onclick="exportDeck()">Export
+						Data</button>
+				</div>
+			</div>
+			<div class="deck-viz-container hidden" id="deckVizContainer">
+				<div class="deck-viz-inner" id="deckVizInner"></div>
+			</div>
+		</div>
+
+		<div id="learnContent"></div>
+	</div>
+
+	<script>
+		let cards = [], deck = [], excluded = [], currentIdx = null, viewingExcluded = false, stage = 'front', mode = 'edit', selectedSourceId = null, nextId = 1, alwaysSpeakOn = false, scoredHistory = [], extraOptionsOpen = false, deckWasShuffled = false, flipCard = false, spellingTestOn = false, lastSpellingResult = '';
+
+		// Dexie IndexedDB instance for persistent card recognition scores
+		const db = new Dexie('FlashcardsDB');
+		db.version(1).stores({
+			cardScores: 'front' // primary key is card.front
+		});
+
+		async function saveCardRecognition(front, recognition) {
+			if (!front) return;
+			try {
+				await db.cardScores.put({
+					front,
+					recognition,
+					updatedAt: Date.now()
+				});
+			} catch (e) {
+				console.error('Failed to save card recognition score to IndexedDB:', e);
+			}
+		}
+
+		async function saveMultipleCardRecognitions(cardsList) {
+			if (!cardsList || cardsList.length === 0) return;
+			try {
+				const items = cardsList.map(c => ({
+					front: c.front,
+					recognition: c.recognition,
+					updatedAt: Date.now()
+				}));
+				await db.cardScores.bulkPut(items);
+			} catch (e) {
+				console.error('Failed to bulk save recognition scores to IndexedDB:', e);
+			}
+		}
+
+		async function loadCardRecognitionsIntoCards(cardsToUpdate) {
+			if (!cardsToUpdate || cardsToUpdate.length === 0) return;
+			try {
+				const allScores = await db.cardScores.toArray();
+				if (!allScores || allScores.length === 0) return;
+				const scoreMap = new Map();
+				allScores.forEach(s => scoreMap.set(s.front, s.recognition));
+				cardsToUpdate.forEach(c => {
+					if (scoreMap.has(c.front)) {
+						c.recognition = scoreMap.get(c.front);
+					}
+				});
+			} catch (e) {
+				console.error('Failed to load recognition scores from IndexedDB:', e);
+			}
+		}
+
+		async function changeCurrentCardRecognition(val) {
+			if (currentIdx === null || !cards[currentIdx]) return;
+			const num = parseInt(val, 10);
+			if (isNaN(num)) {
+				showTemporaryMessage('currentRecFeedback', 'Enter a valid number', 2500);
+				return;
+			}
+			const card = cards[currentIdx];
+			card.recognition = num;
+			await saveCardRecognition(card.front, num);
+
+			const recEls = document.querySelectorAll('.card-recognition');
+			recEls.forEach(el => { el.textContent = 'recognition: ' + num; });
+
+			const inputEl = document.getElementById('currentCardRecInput');
+			if (inputEl) inputEl.value = num;
+
+			renderDeckViz();
+			saveSession();
+			showTemporaryMessage('currentRecFeedback', '✓ Saved', 2000);
+		}
+
+		async function changeDeckRecognition(val) {
+			const num = parseInt(val, 10);
+			if (isNaN(num)) {
+				showTemporaryMessage('deckRecFeedback', 'Enter a valid number', 2500);
+				return;
+			}
+			if (deck.length === 0) {
+				showTemporaryMessage('deckRecFeedback', 'No cards in active deck', 2500);
+				return;
+			}
+			const updated = [];
+			deck.forEach(idx => {
+				cards[idx].recognition = num;
+				updated.push(cards[idx]);
+			});
+			await saveMultipleCardRecognitions(updated);
+
+			if (currentIdx !== null && cards[currentIdx]) {
+				const recEls = document.querySelectorAll('.card-recognition');
+				recEls.forEach(el => { el.textContent = 'recognition: ' + cards[currentIdx].recognition; });
+				const inputEl = document.getElementById('currentCardRecInput');
+				if (inputEl) inputEl.value = cards[currentIdx].recognition;
+			}
+
+			renderDeckViz();
+			saveSession();
+			showTemporaryMessage('deckRecFeedback', `✓ Set ${plural(deck.length, 'card')} to ${num}`, 3000);
+		}
+
+		// Set of card.front strings the user has marked as notable. Persisted in a cookie.
+		let notableCards = new Set();
+		const NOTABLE_COOKIE = 'flashcards_notable';
+
+		function loadNotableCookie() {
+			try {
+				// Prefer localStorage (works on file://, larger capacity)
+				let raw = null;
+				try { raw = localStorage.getItem(NOTABLE_COOKIE); } catch (e) { }
+				if (!raw) {
+					const match = document.cookie.split('; ').find(r => r.startsWith(NOTABLE_COOKIE + '='));
+					if (match) raw = decodeURIComponent(match.split('=').slice(1).join('='));
+				}
+				if (!raw) return;
+				const arr = JSON.parse(raw);
+				if (Array.isArray(arr)) notableCards = new Set(arr);
+			} catch (e) { console.warn('Could not load notable data:', e); }
+		}
+
+		// Returns true on success, false if storage is full/blocked.
+		function saveNotableCookie() {
+			const value = JSON.stringify([...notableCards]);
+			// Try localStorage first
+			try {
+				localStorage.setItem(NOTABLE_COOKIE, value);
+				return true;
+			} catch (e) { /* full or blocked — fall through to cookie */ }
+			// Cookie fallback
+			try {
+				const cookieStr = NOTABLE_COOKIE + '=' + encodeURIComponent(value) + '; path=/; max-age=31536000; SameSite=Lax';
+				document.cookie = cookieStr;
+				const readBack = document.cookie.split('; ').find(r => r.startsWith(NOTABLE_COOKIE + '='));
+				if (!readBack) return false;
+				return decodeURIComponent(readBack.split('=').slice(1).join('=')) === value;
+			} catch (e) { return false; }
+		}
+
+		function toggleNotable() {
+			if (currentIdx === null) return;
+			const front = cards[currentIdx].front;
+			if (notableCards.has(front)) {
+				notableCards.delete(front);
+				saveNotableCookie();
+			} else {
+				notableCards.add(front);
+				if (!saveNotableCookie()) {
+					notableCards.delete(front); // rollback
+					showNotableError('Storage full — remove some notable cards before adding new ones.');
+					return;
+				}
+			}
+			// Update button text/style in place without a full re-render
+			const btn = document.getElementById('notableBtn');
+			if (btn) {
+				const is = notableCards.has(front);
+				btn.textContent = is ? '⭐ Notable' : '☆ Mark Notable';
+				btn.classList.toggle('is-notable', is);
+			}
+		}
+
+		// Show error near the notable button (learn panel) or the edit panel error div, whichever is visible.
+		function showNotableError(msg) {
+			if (!showTemporaryMessage('notableBtnError', msg)) {
+				showTemporaryMessage('notableError', msg);
+			}
+		}
+
+
+		function parseCardBlock(lines, startIndex) {
+			const line = lines[startIndex];
+			const idx = line.indexOf(':');
+			if (idx === -1) return null;
+			let notesIdx = line.indexOf(':', idx + 1);
+			if (notesIdx < 0) notesIdx = line.length;
+			const front = line.slice(0, idx).trim();
+			const back = line.slice(idx + 1, notesIdx).trim();
+			let notes = notesIdx < line.length ? line.slice(notesIdx + 1).trim() : '';
+			let endIndex = startIndex;
+			let rawTextLines = [line];
+			if (notes.startsWith('"""')) {
+				const multi = cardNotesDeserializeMultiline(notes, lines, startIndex);
+				notes = multi.text;
+				endIndex = multi.lineIndex;
+				rawTextLines = lines.slice(startIndex, endIndex + 1);
+			}
+			return { front, back, notes, endIndex, rawTextLines };
+		}
+
+		function showTemporaryMessage(elementId, msg, duration = 6000) {
+			const el = document.getElementById(elementId);
+			if (el) {
+				el.textContent = msg;
+				setTimeout(() => { el.textContent = ''; }, duration);
+				return true;
+			}
+			return false;
+		}
+
+		function generateNotableSource() {
+			if (notableCards.size === 0) {
+				showNotableError('No notable cards saved yet.');
+				return;
+			}
+			// Build a lookup: front → {back, notes} preferring later sources in the list.
+			const lookup = {};
+			dataSources.forEach(src => {
+				const lines = src.payload.split('\n').filter(Boolean);
+				for (let i = 0; i < lines.length; i++) {
+					if (!lines[i].trim()) continue;
+					const cardData = parseCardBlock(lines, i);
+					if (!cardData) continue;
+					i = cardData.endIndex;
+					if (cardData.front && cardData.back) lookup[cardData.front] = { back: cardData.back, notes: cardData.notes };
+				}
+			});
+
+			const payloadLines = [];
+			notableCards.forEach(front => {
+				const entry = lookup[front];
+				if (entry) {
+					payloadLines.push(front + ':' + entry.back + cardNotesSerialize(entry.notes));
+				} else {
+					// Card not found in any source — emit front only so it still appears
+					payloadLines.push(front + ':' + front);
+				}
+			});
+
+			if (payloadLines.length === 0) { showNotableError('No matching card data found in sources.'); return; }
+
+			const ts = new Date();
+			const pad = n => String(n).padStart(2, '0');
+			const title = `notable-${ts.getFullYear()}-${pad(ts.getMonth() + 1)}-${pad(ts.getDate())}`;
+			const s = createDataSource(title, payloadLines.join('\n'), true, false);
+			dataSources.push(s);
+			selectedSourceId = s.id;
+			saveDataSources();
+			renderSources();
+		}
+
+		let dataSources = [];
+
+		function createDataSource(title, payload, enabled, isCore = true) {
+			return { id: nextId++, title, payload, enabled, isCore, originalPayload: payload };
+		}
+
+		function deduplicateDataSources() {
+			const seenCustom = new Map();
+			const toRemoveIds = new Set();
+			dataSources.forEach(src => {
+				if (!src.isCore) {
+					if (seenCustom.has(src.title)) {
+						toRemoveIds.add(seenCustom.get(src.title).id);
+					}
+					seenCustom.set(src.title, src);
+				}
+			});
+			if (toRemoveIds.size > 0) {
+				const wasSelectedRemoved = selectedSourceId !== null && toRemoveIds.has(selectedSourceId);
+				let replacementSelectedId = null;
+				if (wasSelectedRemoved) {
+					const removedSrc = getDataSourceById(selectedSourceId);
+					if (removedSrc && seenCustom.has(removedSrc.title)) {
+						replacementSelectedId = seenCustom.get(removedSrc.title).id;
+					}
+				}
+				dataSources = dataSources.filter(src => !toRemoveIds.has(src.id));
+				if (wasSelectedRemoved) {
+					selectedSourceId = replacementSelectedId;
+				}
+			}
+		}
+
+		function saveDataSources() {
+			const overrides = {};
+			const customMap = new Map();
+			const seenCustomTitles = new Map();
+			const toRemoveIds = new Set();
+
+			dataSources.forEach(src => {
+				if (src.isCore) {
+					if (src.payload !== src.originalPayload) {
+						overrides[src.title] = src.payload;
+					}
+				} else {
+					if (seenCustomTitles.has(src.title)) {
+						toRemoveIds.add(seenCustomTitles.get(src.title).id);
+					}
+					seenCustomTitles.set(src.title, src);
+					// Any data source with the same name overwrites the previous
+					customMap.set(src.title, { title: src.title, payload: src.payload, enabled: src.enabled });
+				}
+			});
+
+			if (toRemoveIds.size > 0) {
+				const wasSelectedRemoved = selectedSourceId !== null && toRemoveIds.has(selectedSourceId);
+				let replacementSelectedId = null;
+				if (wasSelectedRemoved) {
+					const removedSrc = getDataSourceById(selectedSourceId);
+					if (removedSrc && seenCustomTitles.has(removedSrc.title)) {
+						replacementSelectedId = seenCustomTitles.get(removedSrc.title).id;
+					}
+				}
+				dataSources = dataSources.filter(src => !toRemoveIds.has(src.id));
+				if (wasSelectedRemoved) {
+					selectedSourceId = replacementSelectedId;
+				}
+			}
+
+			const custom = Array.from(customMap.values());
+			localStorage.setItem('flashcards_datasources', JSON.stringify({ overrides, custom }));
+		}
+
+		function loadDataSources() {
+			try {
+				const raw = localStorage.getItem('flashcards_datasources');
+				if (!raw) return;
+				const data = JSON.parse(raw);
+				if (data.overrides) {
+					dataSources.forEach(src => {
+						if (src.isCore && data.overrides[src.title] !== undefined) {
+							src.payload = data.overrides[src.title];
+						}
+					});
+				}
+				if (data.custom && Array.isArray(data.custom)) {
+					const customMap = new Map();
+					data.custom.forEach(c => {
+						if (c && typeof c.title === 'string') {
+							customMap.set(c.title, c);
+						}
+					});
+
+					customMap.forEach(c => {
+						const existing = dataSources.find(s => !s.isCore && s.title === c.title);
+						if (existing) {
+							existing.payload = c.payload;
+							existing.enabled = c.enabled;
+							existing.originalPayload = c.payload;
+						} else {
+							const s = createDataSource(c.title, c.payload, c.enabled, false);
+							dataSources.push(s);
+						}
+					});
+
+					deduplicateDataSources();
+
+					if (data.custom.length !== customMap.size) {
+						saveDataSources();
+					}
+				}
+			} catch (e) {
+				console.warn('Could not load data sources', e);
+			}
+		}
+
+		async function revertSource(id) {
+			const src = getDataSourceById(id);
+			if (!src || !src.isCore) return;
+			if (!confirm('Revert to original core data? This will undo all your edits to this data source.')) return;
+			src.payload = src.originalPayload;
+			saveDataSources();
+			renderSources();
+			updateSummary();
+			await loadCards();
+		}
+
+		function rearrangeNotes(notes) {
+			// separate:
+			const lines = notes.split(/\r?\n/);
+			// conjugations
+			let conjugations = [];
+			let hasConj = false;
+			for (let i = 0; i < lines.length; i++) {
+				if (lines[i].startsWith('## Conjugation')) {
+					hasConj = true;
+					lines.splice(i, 1);
+					i--;
+					continue;
+				}
+				if (hasConj) {
+					let kindTitleEnd = lines[i].indexOf(':');
+					let hasText = kindTitleEnd < lines[i].length - 1;
+					let isConjugationType = kindTitleEnd > 0 && hasText;
+					if (isConjugationType) {
+						conjugations.push(lines[i]);
+						lines.splice(i, 1);
+						i--;
+					} else {
+						hasConj = false;
+					}
+				}
+			}
+			// tags
+			let tags = [];
+			for (let i = 0; i < lines.length; i++) {
+				const hashtags = lines[i].match(/#\w+/g);
+				if (hashtags) {
+					tags.push(...hashtags);
+					lines[i] = lines[i].replace(/#\w+/g, '').trim();
+					if (lines[i] === '') {
+						lines.splice(i, 1);
+						i--;
+					}
+				}
+			}
+			// example sentences
+			let examples = [];
+			let hasExample = false;
+			for (let i = 0; i < lines.length; i++) {
+				if (lines[i].startsWith('Example:')) {
+					hasExample = true;
+					lines.splice(i, 1);
+					i--;
+					continue;
+				}
+				if (hasExample) {
+					// likely a new section, stop treating as example
+					if (lines[i].trim() === '' || lines[i].indexOf(':') >= 0 || lines[i].indexOf('#') >= 0) { break; }
+					examples.push(lines[i]);
+					lines.splice(i, 1);
+					i--;
+				}
+			}
+			// everything else
+			// reorder:
+			// examples, everything else, conjugations, tags
+			let examplesString = examples.length > 0 ? '<b>Example</b>:\n' + examples.join('\n') : '';
+			let conjString = conjugations.length > 0 ? '<details><summary><b>Conjugation</b></summary>' + conjugations.join('\n') + '</details>' : '';
+			let tagsString = tags.length > 0 ? '<details><summary><b>Tags</b></summary>' + tags.join(' ') + '</details>' : '';
+			return examplesString + lines.join('\n') + '\n' + conjString + tagsString;
+		}
+
+		function plural(n, word) {
+			return n + ' ' + word + (n !== 1 ? 's' : '');
+		}
+
+		function escHtml(s) {
+			return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+		}
+
+		function filterNotes(s) {
+			s = rearrangeNotes(s);
+			console.log(s);
+			return convertMarkdownToHTML(escHtml(s));
+		}
+
+		function convertMarkdownToHTML(text) {
+			const lines = text.split('\n');
+			const output = [];
+			const stack = [-1];
+			function closeOpenLists() {
+				while (stack.length > 1) { output.push('</ul>'); stack.pop(); }
+			}
+			lines.forEach(line => {
+				let l = line.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\*(.*?)\*/g, '<i>$1</i>');
+				if (/^##\s+(.*)$/.test(l)) { l = l.replace(/^##\s+(.*)$/, '<h2>$1</h2>'); }
+				else if (/^#\s+(.*)$/.test(l)) { l = l.replace(/^#\s+(.*)$/, '<h1>$1</h1>'); }
+				const listMatch = l.match(/^(\s*)[\*\-]\s+(.*)$/);
+				if (listMatch) {
+					const indent = listMatch[1].length;
+					const content = listMatch[2];
+					if (indent > stack[stack.length - 1]) { output.push('<ul>'); stack.push(indent); }
+					else while (indent < stack[stack.length - 1]) { output.push('</ul>'); stack.pop(); }
+					output.push(`<li>${content}</li>`);
+				} else {
+					closeOpenLists();
+					output.push(l);
+					output.push('<br>'); // preserve line breaks outside of lists
+				}
+			});
+			closeOpenLists();
+			return output.join('\n');
+		}
+
+		function countCards(payload) {
+			lines = payload.split('\n');
+			// 
+			return payload.split('\n').filter(l => l.includes(':')).length;
+		}
+
+		function getDataSourceById(id) { return dataSources.find(s => s.id === id); }
+
+		// SVG audio button HTML string (defined once, reused in renderLearn)
+		const AUDIO_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
+
+		function audioButtonHtml(id, tooltip, handler) {
+			return `<button class="audio-btn" id="${id}" title="${tooltip}" onclick="event.stopPropagation();${handler}()">${AUDIO_SVG}</button>`;
+		}
+
+		function renderSources() {
+			const list = document.getElementById('sourcesList');
+			list.innerHTML = '';
+			dataSources.forEach(src => {
+				const isSelected = src.id === selectedSourceId;
+				const count = countCards(src.payload);
+
+				const row = document.createElement('div');
+				row.className = 'source-row' + (isSelected ? ' selected' : '');
+
+				const toggleCell = document.createElement('label');
+				toggleCell.className = 'source-toggle-cell';
+				toggleCell.title = 'Include in flashcard set';
+				toggleCell.onclick = e => e.stopPropagation();
+				const checkbox = document.createElement('input');
+				checkbox.type = 'checkbox';
+				checkbox.checked = src.enabled;
+				checkbox.onchange = () => { src.enabled = checkbox.checked; saveDataSources(); updateSummary(); };
+				toggleCell.appendChild(checkbox);
+
+				const infoCell = document.createElement('div');
+				infoCell.className = 'source-info-cell';
+				infoCell.onclick = () => { selectedSourceId = (selectedSourceId === src.id) ? null : src.id; renderSources(); };
+
+				const nameEl = document.createElement('div');
+				nameEl.className = 'source-name';
+				nameEl.id = 'srcName-' + src.id;
+				nameEl.textContent = src.title;
+
+				const countEl = document.createElement('div');
+				countEl.className = 'source-count';
+				countEl.id = 'srcCount-' + src.id;
+				countEl.textContent = plural(count, 'card');
+
+				infoCell.appendChild(nameEl);
+				infoCell.appendChild(countEl);
+				if (isSelected) {
+					const badge = document.createElement('div');
+					badge.className = 'source-edit-badge';
+					badge.textContent = 'editing';
+					infoCell.appendChild(badge);
+				}
+
+				row.appendChild(toggleCell);
+				row.appendChild(infoCell);
+				list.appendChild(row);
+
+				if (isSelected) {
+					const editor = document.createElement('div');
+					editor.className = 'source-editor';
+
+					const titleRow = document.createElement('div');
+					titleRow.className = 'editor-title-row';
+
+					const lbl = document.createElement('div');
+					lbl.className = 'editor-title-label';
+					lbl.textContent = 'Title';
+
+					const titleInput = document.createElement('input');
+					titleInput.className = 'editor-title-input';
+					titleInput.type = 'text';
+					titleInput.value = src.title;
+					titleInput.spellcheck = false;
+					titleInput.oninput = () => {
+						src.title = titleInput.value;
+						const nameDisplay = document.getElementById('srcName-' + src.id);
+						if (nameDisplay) nameDisplay.textContent = src.title;
+						saveDataSources();
+					};
+					titleInput.onchange = () => {
+						renderSources();
+					};
+
+					const delBtn = document.createElement('button');
+					delBtn.className = 'editor-delete-btn';
+					delBtn.textContent = 'Delete';
+					delBtn.onclick = () => deleteSource(src.id);
+
+					titleRow.appendChild(lbl);
+					titleRow.appendChild(titleInput);
+
+					if (src.isCore && src.payload !== src.originalPayload) {
+						const revBtn = document.createElement('button');
+						revBtn.className = 'editor-delete-btn';
+						revBtn.style.borderColor = 'rgba(92, 69, 39, 0.4)';
+						revBtn.style.color = 'var(--wood-dark)';
+						revBtn.textContent = 'Revert';
+						revBtn.onclick = () => revertSource(src.id);
+						titleRow.appendChild(revBtn);
+					}
+
+					titleRow.appendChild(delBtn);
+
+					const textarea = document.createElement('textarea');
+					textarea.className = 'source-textarea';
+					textarea.spellcheck = false;
+					textarea.value = src.payload;
+					textarea.oninput = () => {
+						src.payload = textarea.value;
+						const countDisplay = document.getElementById('srcCount-' + src.id);
+						if (countDisplay) countDisplay.textContent = plural(countCards(src.payload), 'card');
+						saveDataSources();
+						updateSummary();
+					};
+
+					const hint = document.createElement('div');
+					hint.className = 'editor-hint';
+					hint.innerHTML = 'One card per line &mdash; format: <code>front text : back text</code>';
+
+					editor.appendChild(titleRow);
+					editor.appendChild(textarea);
+					editor.appendChild(hint);
+					list.appendChild(editor);
+
+					if (src.title.startsWith('new-set-')) {
+						setTimeout(() => { titleInput.focus(); titleInput.select(); }, 30);
+					}
+				}
+			});
+			updateSummary();
+		}
+
+		function addSource() {
+			let title = 'new-set-' + nextId;
+			while (dataSources.some(s => s.title === title)) {
+				nextId++;
+				title = 'new-set-' + nextId;
+			}
+			const s = createDataSource(title, '', true, false);
+			dataSources.push(s);
+			selectedSourceId = s.id;
+			saveDataSources();
+			renderSources();
+		}
+
+		function deleteSource(id) {
+			if (dataSources.length <= 1) { alert('You must keep at least one data source.'); return; }
+			if (!confirm('Delete this data source? This cannot be undone.')) return;
+			dataSources = dataSources.filter(s => s.id !== id);
+			if (selectedSourceId === id) selectedSourceId = null;
+			saveDataSources();
+			renderSources();
+		}
+
+		function updateSummary() {
+			const on = dataSources.filter(s => s.enabled);
+			const total = on.reduce((n, s) => n + countCards(s.payload), 0);
+			const el = document.getElementById('selectedSummary');
+			if (!el) return;
+			el.textContent = on.length === 0
+				? 'No sources selected'
+				: plural(on.length, 'source') + ' · ~' + total + ' cards';
+		}
+
+		// Single function that switches between 'edit' and 'learn' panels
+		function setMode(newMode) {
+			mode = newMode;
+			const editPanel = document.getElementById('editPanel');
+			const learnPanel = document.getElementById('learnPanel');
+			const btn = document.getElementById('modeToggle');
+			if (newMode === 'learn') {
+				editPanel.classList.remove('active');
+				learnPanel.classList.add('active');
+				btn.textContent = '📝 Edit Mode';
+			} else {
+				learnPanel.classList.remove('active');
+				editPanel.classList.add('active');
+				btn.textContent = '✏️ Learn Mode';
+			}
+			if (typeof saveSession === 'function') saveSession();
+		}
+
+		async function toggleMode() {
+			if (mode === 'edit') {
+				if (cards.length === 0) await loadCards();
+				if (cards.length === 0) return;
+				stage = 'front';
+				setMode('learn');
+				renderLearn();
+			} else {
+				setMode('edit');
+			}
+		}
+
+		function flipFlashcard() {
+			flipCard = !flipCard;
+			if (!flipCard && spellingTestOn) {
+				toggleSpellingTestFn();
+			} else if (flipCard && spellingTestOn) {
+				if (mode === 'learn') renderLearn();
+			} else {
+				refreshFrontBack();
+			}
+		}
+
+		function refreshFrontBack() {
+			const stToggle = document.getElementById('spellingTestUiToggle');
+			if (stToggle) {
+				stToggle.style.display = flipCard ? '' : 'none';
+			}
+
+			const f = document.getElementById('txtFront');
+			const b = document.getElementById('txtBack');
+			if (!f || !b) return;
+			f.style.display = flipCard ? 'none' : 'block';
+			b.style.display = flipCard ? 'block' : 'none';
+		}
+
+		function cardNotesDeserializeMultiline(notes, lines, i) {
+			let foundEnd = -1;
+			if (notes.length > 5 && notes.endsWith('"""')) {
+				foundEnd = i;
+			} else {
+				for (let j = i + 1; j < lines.length; j++) {
+					if (lines[j].endsWith('"""')) { foundEnd = j; break; }
+				}
+			}
+			if (foundEnd < 0) {
+				console.log('unfinished text block at line ' + i);
+			} else if (foundEnd === i) {
+				notes = notes.substring(3, notes.length - 3);
+			} else {
+				notes = notes.substring(3);
+				for (let j = i + 1; j < foundEnd; j++) notes += '\n' + lines[j];
+				const last = lines[foundEnd];
+				notes += '\n' + last.substring(0, last.length - 3);
+				i = foundEnd;
+			}
+			return { text: notes, lineIndex: i };
+		}
+
+		function loadCardsBase() {
+			const enabled = dataSources.filter(s => s.enabled);
+			if (enabled.length === 0) return false;
+
+			const newCards = [];
+			const seen = new Set();
+
+			enabled.forEach(src => {
+				const lines = src.payload.split('\n');
+				for (let i = 0; i < lines.length; i++) {
+					if (!lines[i].trim()) continue;
+					const cardData = parseCardBlock(lines, i);
+					if (!cardData) continue;
+					i = cardData.endIndex;
+					if (!cardData.front || !cardData.back || seen.has(cardData.front)) continue;
+					seen.add(cardData.front);
+					const existing = cards.find(c => c.front === cardData.front);
+					newCards.push({
+						front: cardData.front, back: cardData.back, notes: cardData.notes,
+						recognition: existing ? existing.recognition : 0,
+						sourceId: src.id,
+						rawText: cardData.rawTextLines.join('\n')
+					});
+				}
+			});
+
+			if (newCards.length === 0) return false;
+			cards = newCards;
+			return true;
+		}
+
+		async function loadCards() {
+			if (!loadCardsBase()) {
+				setStatus('⚠ No sources selected or no valid cards found.', '#c0392b');
+				return false;
+			}
+			await loadCardRecognitionsIntoCards(cards);
+			buildDeck();
+			setStatus('✓ ' + plural(cards.length, 'card') + ' loaded from: ' + dataSources.filter(s => s.enabled).map(s => s.title).join(', '), '#3d7a5e');
+			saveSession();
+			return true;
+		}
+
+		function setStatus(msg, color) {
+			const el = document.getElementById('loadStatus');
+			el.textContent = msg;
+			el.style.color = color;
+		}
+
+		const insertionOffset = 2;
+
+		function buildDeck() {
+			excluded = [];
+			viewingExcluded = false;
+			deck = cards.map((_, i) => i);
+			deck.sort((a, b) => {
+				const diff = cards[a].recognition - cards[b].recognition;
+				return diff !== 0 ? diff : Math.random() - 0.5;
+			});
+		}
+
+		function insertByRecognition(cardIdx, insertFront) {
+			const r = cards[cardIdx].recognition;
+			if (insertFront) {
+				let insertAt = deck.length;
+				for (let i = 0; i < deck.length; i++) {
+					if (cards[deck[i]].recognition > r) { insertAt = i; break; }
+				}
+				let rangeStart = 0;
+				while (rangeStart < insertAt && cards[deck[rangeStart]].recognition < r) rangeStart++;
+				const groupSize = insertAt - rangeStart;
+				let pos = groupSize === 0
+					? Math.min(rangeStart + insertionOffset, deck.length)
+					: rangeStart + Math.floor(Math.random() * (groupSize + 1));
+				if (pos === 0 && deck.length > 0) pos = Math.min(insertionOffset, deck.length);
+				insertCard(cardIdx, pos);
+			} else {
+				let insertAt = deck.length;
+				for (let i = deck.length - 1; i >= 0; i--) {
+					if (cards[deck[i]].recognition < r) { insertAt = i + 1; break; }
+					if (i === 0) insertAt = 0;
+				}
+				let rangeEnd = insertAt;
+				while (rangeEnd < deck.length && cards[deck[rangeEnd]].recognition === r) rangeEnd++;
+				let insertionIndex = insertAt + Math.floor(Math.random() * (rangeEnd - insertAt + 1));
+				if (insertionIndex == 0) { insertionIndex = insertionOffset * 2; }
+				insertCard(cardIdx, insertionIndex);
+			}
+		}
+
+		function insertCard(cardIdx, pos) {
+			deck.splice(Math.min(pos, deck.length), 0, cardIdx);
+		}
+
+		function renderLearn() {
+			const el = document.getElementById('learnContent');
+			document.getElementById('deckCount').textContent = plural(deck.length, 'card');
+			document.getElementById('modeLabel').textContent = 'Stage: ' + stage;
+			applyDeckVizVisibility();
+
+			if (!viewingExcluded && deck.length === 0) {
+				el.innerHTML = '<div class="empty-state"><p>Deck complete — well done!</p></div>';
+				return;
+			}
+			if (!viewingExcluded) currentIdx = deck[0];
+			const card = cards[currentIdx];
+
+			requestAnimationFrame(renderDeckViz);
+			requestAnimationFrame(() => renderBarViz(excluded, 'excludedVizInner', 'excludedVizContainer', 'excludedCount',
+				i => viewingExcluded && i === currentIdx,
+				i => cards[i].front + ' (excluded)',
+				i => jumpToExcludedCard(i)
+			));
+			requestAnimationFrame(updateBackBtn);
+
+			if (stage === 'front') {
+				lastSpellingResult = ''; // reset on new card
+				let spellingInputHtml = '';
+				const isSpellingTest = spellingTestOn && flipCard;
+				if (isSpellingTest) {
+					spellingInputHtml = `<input type="text" id="spellingInput" class="spelling-test-input" placeholder="Type Korean here..." onkeydown="handleSpellingInput(event)">`;
+				}
+
+				el.innerHTML =
+					`<div class="card-stack" ${isSpellingTest ? '' : 'onclick="revealBack()"'} style="${isSpellingTest ? 'cursor: default;' : ''}">
+        <div class="flashcard">
+          <div class="card-front-text" id="txtFront">${escHtml(card.front)}</div>
+          <div class="card-front-text" id="txtBack">${escHtml(card.back)}</div>
+          ${audioButtonHtml('audioBtnF', 'Speak front text', 'speakFrontStage')}
+          ${spellingInputHtml}
+          <div class="card-recognition">recognition: ${card.recognition}</div>
+        </div>
+      </div>
+      <div class="reveal-hint">${isSpellingTest ? 'type your answer and press Enter &rarr;' : 'click anywhere to reveal &rarr;'}</div>`;
+				refreshFrontBack();
+
+				if (isSpellingTest) {
+					setTimeout(() => {
+						const inp = document.getElementById('spellingInput');
+						if (inp) inp.focus();
+					}, 10);
+				}
+			} else {
+				if (alwaysSpeakOn) speakCard('front');
+
+				let resultDisplayHtml = '';
+				if (spellingTestOn && flipCard && lastSpellingResult) {
+					resultDisplayHtml = `<div class="spelling-result">${lastSpellingResult}</div>`;
+				}
+
+				el.innerHTML =
+					`<div class="card-stack">
+        <table class="flashcard">
+          <tr><td>
+            <div class="card-front-text" id="frontText">${escHtml(card.front)}</div>
+            ${audioButtonHtml('audioBtnF', 'Speak front text', 'speakFront')}
+            ${resultDisplayHtml}
+            <div class="card-divider"></div>
+            <div class="back-reveal">
+              ${audioButtonHtml('audioBtnB', 'Speak back text', 'speakBack')}
+              <div class="card-back-text" id="backText">${escHtml(card.back)}</div>
+            </div>
+            <div class="card-recognition">recognition: ${card.recognition}</div>
+          </td><td class="card-notes-text" id="notesCell">${filterNotes(card.notes)}</td></tr>
+        </table>
+      </div>
+      <div class="feedback-row">
+        <button class="fb-btn fb-very-wrong" onclick="score(-2, true)">Very Wrong<span class="fb-label">-2</span></button>
+        <button class="fb-btn fb-wrong"      onclick="score(-1, true)">Wrong<span class="fb-label">-1</span></button>
+        <button class="fb-btn fb-skip"       onclick="score(0, true)">Still Need Practice<span class="fb-label">0</span></button>
+        <button class="fb-btn fb-correct"    onclick="score(1, false)">Correct<span class="fb-label">+1</span></button>
+        <button class="fb-btn fb-easy"       onclick="score(2, false)">Easy<span class="fb-label">+2</span></button>
+        <br>
+        <!--
+        <button class="fb-btn fb-exclude" onclick="echo(1)">Echo 1</button>
+        <button class="fb-btn fb-exclude" onclick="echo(3)">Echo 3</button>
+        <button class="fb-btn fb-exclude" onclick="echo(10)">Echo 10</button>
+        -->
+      </div>
+      <div class="extra-options-toggle-row">
+        <button class="extra-options-btn${extraOptionsOpen ? ' active' : ''}" id="extraOptionsBtn" onclick="toggleExtraOptions()">Extra Options</button>
+      </div>
+      <div class="extra-options-panel${extraOptionsOpen ? ' open' : ''}" id="extraOptionsPanel">
+        <div class="notable-btn-wrap">
+          <button class="notable-btn${notableCards.has(card.front) ? ' is-notable' : ''}" id="notableBtn"
+            onclick="toggleNotable()">${notableCards.has(card.front) ? '⭐ Notable' : '☆ Mark Notable'}</button>
+          <span class="notable-inline-error" id="notableBtnError"></span>
+        </div>
+        <div class="recognition-section">
+          <div class="rec-section-header label-caps">Recognition Score</div>
+          <div class="rec-row">
+            <label class="rec-row-label" for="currentCardRecInput">This Card:</label>
+            <input class="rec-score-input" id="currentCardRecInput" type="number" value="${card.recognition}" onchange="changeCurrentCardRecognition(this.value)" onkeydown="if(event.key==='Enter')changeCurrentCardRecognition(this.value)">
+            <button class="rec-btn" onclick="changeCurrentCardRecognition(document.getElementById('currentCardRecInput').value)">Set</button>
+            <span class="rec-feedback" id="currentRecFeedback"></span>
+          </div>
+          <div class="rec-row">
+            <label class="rec-row-label" for="deckRecInput">All in Deck:</label>
+            <input class="rec-score-input" id="deckRecInput" type="number" placeholder="0" value="0" onkeydown="if(event.key==='Enter')changeDeckRecognition(this.value)">
+            <button class="rec-btn" onclick="changeDeckRecognition(document.getElementById('deckRecInput').value)">Set All Deck</button>
+            <span class="rec-feedback" id="deckRecFeedback"></span>
+          </div>
+        </div>
+        <div class="excluded-section">
+          <div class="excluded-viz-header">
+            <span class="excluded-viz-label label-caps">Excluded</span>
+            <span class="excluded-count" id="excludedCount">${plural(excluded.length, 'card')}</span>
+          </div>
+          <div class="excluded-viz-container${excluded.length === 0 ? ' empty' : ''}" id="excludedVizContainer">
+            <div class="excluded-viz-inner" id="excludedVizInner"></div>
+          </div>
+          <div class="excluded-btn-row">
+            ${viewingExcluded
+						? `<button class="fb-btn fb-reinsert" onclick="reinsertCard()">↩ Reinsert</button>`
+						: `<button class="fb-btn fb-exclude"  onclick="excludeCard()">Exclude →</button>`}
+          </div>
+        </div>
+        <div class="search-section">
+          <div class="search-label label-caps">Search Cards</div>
+          <input class="search-input" id="cardSearchInput" type="text" placeholder="Search front, back, or notes…" oninput="doSearch()">
+          <div class="search-results" id="searchResults"></div>
+        </div>
+      </div>`;
+			}
+		}
+
+		function revealBack() { stage = 'back'; viewingExcluded = false; renderLearn(); saveSession(); }
+
+		function score(delta, insertFront) {
+			if (viewingExcluded) return;
+			scoredHistory.push({ cardIdx: currentIdx, prevRecognition: cards[currentIdx].recognition, deckState: [...deck] });
+			updateBackBtn();
+			deck.shift();
+			cards[currentIdx].recognition += delta;
+			saveCardRecognition(cards[currentIdx].front, cards[currentIdx].recognition);
+			insertByRecognition(currentIdx, insertFront);
+			stage = 'front';
+			viewingExcluded = false;
+			extraOptionsOpen = false;
+			renderLearn();
+			saveSession();
+		}
+
+		function echo(echoDelta) {
+			if (viewingExcluded) return;
+			deck.shift();
+			insertCard(currentIdx, echoDelta);
+			stage = 'front';
+			viewingExcluded = false;
+			renderLearn();
+			saveSession();
+		}
+
+		function excludeCard() {
+			if (viewingExcluded) return;
+			excluded.push(deck.shift());
+			stage = 'front';
+			renderLearn();
+			saveSession();
+		}
+
+		function reinsertCard() {
+			if (!viewingExcluded || currentIdx === null) return;
+			const pos = excluded.indexOf(currentIdx);
+			if (pos !== -1) excluded.splice(pos, 1);
+			insertByRecognition(currentIdx, true);
+			viewingExcluded = false;
+			stage = 'front';
+			renderLearn();
+			saveSession();
+		}
+
+		function jumpToExcludedCard(cardIdx) {
+			currentIdx = cardIdx;
+			viewingExcluded = true;
+			stage = 'back';
+			renderLearn();
+			saveSession();
+		}
+
+		function updateBackBtn() {
+			const show = scoredHistory.length > 0;
+			const btn = document.getElementById('backCardBtn');
+			const sep = document.getElementById('backCardSep');
+			if (btn) btn.style.display = show ? '' : 'none';
+			if (sep) sep.style.display = show ? '' : 'none';
+		}
+
+		function goBack() {
+			if (scoredHistory.length === 0) return;
+			const entry = scoredHistory.pop();
+			cards[entry.cardIdx].recognition = entry.prevRecognition;
+			saveCardRecognition(cards[entry.cardIdx].front, cards[entry.cardIdx].recognition);
+			deck = entry.deckState;
+			const pos = deck.indexOf(entry.cardIdx);
+			if (pos > 0) { deck.splice(pos, 1); deck.unshift(entry.cardIdx); }
+			else if (pos === -1) { deck.unshift(entry.cardIdx); }
+			stage = 'front';
+			viewingExcluded = false;
+			extraOptionsOpen = false;
+			updateBackBtn();
+			renderLearn();
+			saveSession();
+		}
+
+		function shuffleDeck() {
+			for (let i = deck.length - 1; i > 0; i--) {
+				const j = Math.floor(Math.random() * (i + 1));
+				[deck[i], deck[j]] = [deck[j], deck[i]];
+			}
+			deckWasShuffled = true;
+			scoredHistory = [];
+			stage = 'front';
+			viewingExcluded = false;
+			renderLearn();
+			saveSession();
+		}
+
+		function toggleExtraOptions() {
+			extraOptionsOpen = !extraOptionsOpen;
+			const panel = document.getElementById('extraOptionsPanel');
+			const btn = document.getElementById('extraOptionsBtn');
+			const notesCell = document.getElementById('notesCell');
+			const frontTextCell = document.getElementById('frontText');
+			const backTextCell = document.getElementById('backText');
+			if (!panel || !btn) return;
+			panel.classList.toggle('open', extraOptionsOpen);
+			btn.classList.toggle('active', extraOptionsOpen);
+			if (notesCell) {
+				const card = cards[currentIdx];
+				if (extraOptionsOpen) {
+					card._origFront = card.front;
+					card._origBack = card.back;
+					card._origNotes = card.notes;
+					editElement(notesCell, card.notes, v => { card.notes = v; });
+					editElement(frontTextCell, card.front, v => { card.front = v; });
+					editElement(backTextCell, card.back, v => { card.back = v; });
+				} else {
+					notesCell.innerHTML = filterNotes(card.notes);
+					frontTextCell.innerHTML = card.front;
+					backTextCell.innerHTML = card.back;
+
+					if (card.front !== card._origFront || card.back !== card._origBack || card.notes !== card._origNotes) {
+						const newNotesStr = card.notes ? (card.notes.includes('\n') ? '"""\n' + card.notes + '\n"""' : card.notes) : '';
+						const newRawText = `${card.front}: ${card.back}${newNotesStr ? ': ' + newNotesStr : ''}`;
+						const src = getDataSourceById(card.sourceId);
+						if (src && card.rawText) {
+							src.payload = src.payload.replace(card.rawText, newRawText);
+							card.rawText = newRawText;
+							saveDataSources();
+							if (selectedSourceId === src.id) renderSources();
+						}
+						if (card.front !== card._origFront) {
+							saveCardRecognition(card.front, card.recognition);
+						}
+					}
+				}
+			}
+		}
+
+		function editElement(element, text, onInput) {
+			if (!element) return;
+			const textarea = document.createElement('textarea');
+			textarea.className = 'notes-edit-textarea';
+			textarea.value = text || '';
+			textarea.spellcheck = false;
+			textarea.oninput = () => onInput(textarea.value);
+			element.innerHTML = '';
+			element.appendChild(textarea);
+		}
+
+		function doSearch() {
+			const input = document.getElementById('cardSearchInput');
+			const results = document.getElementById('searchResults');
+			if (!input || !results) return;
+			const searchQuery = input.value.trim().toLowerCase();
+			results.innerHTML = '';
+			if (!searchQuery) return;
+			const seen = new Set();
+			const hits = [];
+			for (const field of ['front', 'back', 'notes']) {
+				cards.forEach((card, i) => {
+					if (!seen.has(i) && String(card[field] || '').toLowerCase().includes(searchQuery)) {
+						seen.add(i); hits.push(i);
+					}
+				});
+			}
+			if (hits.length === 0) {
+				results.innerHTML = '<div style="font-size:11px;color:rgba(245,240,232,0.35);font-style:italic;">No results</div>';
+				return;
+			}
+			hits.forEach(i => {
+				const btn = document.createElement('button');
+				btn.className = 'search-result-link';
+				btn.textContent = cards[i].front;
+				btn.onclick = () => jumpToDeckCard(i);
+				results.appendChild(btn);
+			});
+		}
+
+		function cardNotesSerialize(s) {
+			if (!s) return '';
+			return s.indexOf('\n') < 0 ? ':' + s : ':"""' + s + '"""';
+		}
+
+		function exportDeck() {
+			if (deck.length === 0) { alert('No cards in the active deck to export.'); return; }
+			const ts = new Date();
+			const pad = n => String(n).padStart(2, '0');
+			const title = `export-${ts.getFullYear()}-${pad(ts.getMonth() + 1)}-${pad(ts.getDate())}-${pad(ts.getHours())}${pad(ts.getMinutes())}${pad(ts.getSeconds())}`;
+			const payload = deck.map(i => cards[i].front + ':' + cards[i].back + cardNotesSerialize(cards[i].notes)).join('\n');
+			const s = createDataSource(title, payload, false, false);
+			dataSources.push(s);
+			selectedSourceId = s.id;
+			saveDataSources();
+			setMode('edit');
+			renderSources();
+		}
+
+		function toggleAlwaysSpeakFn() {
+			alwaysSpeakOn = !alwaysSpeakOn;
+			const track = document.getElementById('alwaysSpeakTrack');
+			if (track) track.classList.toggle('on', alwaysSpeakOn);
+		}
+
+		function toggleSpellingTestFn() {
+			spellingTestOn = !spellingTestOn;
+			const track = document.getElementById('spellingTestTrack');
+			if (track) track.classList.toggle('on', spellingTestOn);
+			if (mode === 'learn') renderLearn();
+		}
+
+		function handleSpellingInput(e) {
+			if (e.key === 'Enter') {
+				e.preventDefault();
+				const val = e.target.value.trim();
+				const target = cards[currentIdx].front.trim();
+
+				if (val === target) {
+					lastSpellingResult = `<span style="color: var(--green);">${escHtml(val)}</span>`;
+				} else {
+					let html = '';
+					const maxLen = Math.max(val.length, target.length);
+					for (let i = 0; i < maxLen; i++) {
+						if (i >= val.length) {
+							html += `<span style="color: var(--red);">${escHtml(target[i])}</span>`;
+						} else if (i >= target.length || val[i] !== target[i]) {
+							html += `<span style="color: var(--red);">${escHtml(val[i])}</span>`;
+						} else {
+							html += `<span style="color: var(--ink);">${escHtml(val[i])}</span>`;
+						}
+					}
+					lastSpellingResult = html;
+				}
+				revealBack();
+			}
+		}
+
+		// Shared renderer for both the main deck bar and the excluded bar.
+		// array       – list of card indices to render
+		// innerId     – id of the inner container element
+		// containerId – id of the outer container (for toggling .empty)
+		// countId     – id of the count label element (optional, excluded bar only)
+		// isCurrent   – fn(cardIdx) => bool  — whether to highlight this bar segment
+		// getTitle    – fn(cardIdx) => string
+		// onClick     – fn(cardIdx)
+		function renderBarViz(array, innerId, containerId, countId, isCurrent, getTitle, onClick) {
+			const inner = document.getElementById(innerId);
+			const container = document.getElementById(containerId);
+			if (!inner || !container) return;
+
+			if (countId) {
+				const countEl = document.getElementById(countId);
+				if (countEl) countEl.textContent = plural(array.length, 'card');
+			}
+
+			if (array.length === 0) { container.classList.add('empty'); inner.innerHTML = ''; return; }
+			container.classList.remove('empty');
+
+			const GAP = 1;
+			const containerW = inner.offsetWidth || 680;
+			const cardW = Math.max(2, Math.floor((containerW - GAP * (array.length - 1)) / array.length));
+			const actualW = cardW * array.length + GAP * (array.length - 1);
+			const offsetX = Math.floor((containerW - actualW) / 2);
+
+			const existing = {};
+			inner.querySelectorAll('.dv-card').forEach(el => { existing[el.dataset.cardIdx] = el; });
+
+			const seen = new Set();
+			array.forEach((cardIdx, pos) => {
+				const key = String(cardIdx);
+				seen.add(key);
+				const leftPx = offsetX + pos * (cardW + GAP);
+				const color = getRecognitionColor(cards[cardIdx].recognition);
+
+				let el = existing[key];
+				if (!el) {
+					el = document.createElement('div');
+					el.className = 'dv-card';
+					el.dataset.cardIdx = key;
+					el.style.cssText = `width:${cardW}px;left:${leftPx}px;background:${color};z-index:${pos};transition:none`;
+					el.title = getTitle(cardIdx);
+					el.addEventListener('click', () => onClick(cardIdx));
+					inner.appendChild(el);
+					el.getBoundingClientRect(); // force reflow before enabling transition
+					el.style.transition = 'left 0.2s linear, background 0.2s linear';
+				} else {
+					el.style.transition = 'left 0.2s linear, background 0.2s linear';
+					el.style.left = leftPx + 'px';
+					el.style.width = cardW + 'px';
+					el.style.background = color;
+					el.style.zIndex = pos;
+					el.title = getTitle(cardIdx);
+				}
+				el.classList.toggle('dv-current', isCurrent(cardIdx));
+			});
+
+			Object.keys(existing).forEach(key => { if (!seen.has(key)) existing[key].remove(); });
+		}
+
+		function renderDeckViz() {
+			const inner = document.getElementById('deckVizInner');
+			if (!inner) return;
+			if (deck.length === 0) { inner.innerHTML = ''; return; }
+			renderBarViz(
+				deck, 'deckVizInner', 'deckVizContainer', null,
+				i => i === currentIdx,
+				i => `${cards[i].front} (recognition: ${cards[i].recognition})`,
+				i => jumpToDeckCard(i)
+			);
+		}
+
+		function getRecognitionColor(r) {
+			if (r <= -4) return '#7a1a10';
+			if (r === -3) return '#a82214';
+			if (r === -2) return '#c0392b';
+			if (r === -1) return '#d9693b';
+			if (r === 0) return '#9a9080';
+			if (r === 1) return '#4a9a78';
+			if (r === 2) return '#3d7a5e';
+			if (r === 3) return '#2c6048';
+			return '#1d4532';
+		}
+
+		function toggleDeckViz() {
+			dvVizOpen = !dvVizOpen;
+			applyDeckVizVisibility();
+		}
+
+		let dvVizOpen = true;
+
+		function applyDeckVizVisibility() {
+			const container = document.getElementById('deckVizContainer');
+			const arrow = document.getElementById('deckVizArrow');
+			if (!container || !arrow) return;
+			if (dvVizOpen || stage === 'back' || viewingExcluded) {
+				container.classList.remove('hidden');
+				arrow.classList.add('open');
+				requestAnimationFrame(renderDeckViz);
+			} else {
+				container.classList.add('hidden');
+				arrow.classList.remove('open');
+			}
+		}
+
+		function jumpToDeckCard(cardIdx) {
+			const pos = deck.indexOf(cardIdx);
+			if (pos === -1) return;
+			deck.splice(pos, 1);
+			deck.unshift(cardIdx);
+			stage = 'front';
+			extraOptionsOpen = false;
+			renderLearn();
+			saveSession();
+		}
+
+		function containsKorean(text) {
+			return /[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/.test(text);
+		}
+
+		function getKoreanVoice() {
+			return speechSynthesis.getVoices().find(v => containsKorean(v.name)) || null;
+		}
+
+		// Unified speak helper — side is 'front' | 'back'
+		function speakCard(side) {
+			if (!window.speechSynthesis || currentIdx === null) return;
+			const text = side === 'front' ? cards[currentIdx].front : cards[currentIdx].back;
+			const btnId = side === 'front' ? 'audioBtnF' : 'audioBtnB';
+			speak(text, document.getElementById(btnId));
+		}
+
+		function speakFront() { speakCard('front'); }
+		function speakBack() { speakCard('back'); }
+		function speakFrontStage() { speakCard(flipCard ? 'back' : 'front'); }
+
+		function speak(text, btn) {
+			speechSynthesis.cancel();
+			const utter = new SpeechSynthesisUtterance(text);
+			if (containsKorean(text)) {
+				const doSpeak = () => {
+					const voice = getKoreanVoice();
+					if (voice) utter.voice = voice;
+					utter.lang = 'ko-KR';
+					doSpeakUtterance(utter, btn);
+				};
+				speechSynthesis.getVoices().length === 0
+					? (speechSynthesis.onvoiceschanged = () => { speechSynthesis.onvoiceschanged = null; doSpeak(); })
+					: doSpeak();
+			} else {
+				doSpeakUtterance(utter, btn);
+			}
+		}
+
+		function doSpeakUtterance(utter, btn) {
+			if (btn) btn.classList.add('speaking');
+			utter.onend = utter.onerror = () => { if (btn) btn.classList.remove('speaking'); };
+			speechSynthesis.speak(utter);
+		}
+
+		document.addEventListener('keydown', e => {
+			if (mode !== 'learn') return;
+			if (stage === 'front') {
+				if (spellingTestOn && flipCard) return; // handled by the input field
+				if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); revealBack(); }
+			} else if (!extraOptionsOpen) {
+				const map = { '1': -2, '2': -1, '3': 0, '4': 1, '5': 2 };
+				if (map[e.key] !== undefined) score(map[e.key], map[e.key] < 0);
+			}
+		});
+
+		const TEST = `피부 관리 가게:skin care shop:"""* 피부 skin
+* 관리 management
+  * 관 official
+  * 리
+* 가게 store"""
+좋아합니다:like:"""
+* 좋아 good feeling
+* 하다 do"""`;
+
+		//dataSources.push(createDataSource('test', TEST, false));
+		loadNotableCookie();
+
+
+		function saveSession() {
+			const recMap = {};
+			cards.forEach(c => { recMap[c.front] = c.recognition; });
+			const session = {
+				mode,
+				stage,
+				viewingExcluded,
+				currentFront: currentIdx !== null && cards[currentIdx] ? cards[currentIdx].front : null,
+				deckFronts: deck.map(i => cards[i].front),
+				excludedFronts: excluded.map(i => cards[i].front),
+				recognitionMap: recMap
+			};
+			localStorage.setItem('flashcards_session', JSON.stringify(session));
+		}
+
+		function restoreSession() {
+			// TODO FIX ME, session is not restoring correctly. it never gets past `if (enabled.length === 0) {`
+			// make sure that the card deck state is tracked and saved in the session correctly, then make sure it is saved correctly, then make sure it is loaded correctly.
+			return;
+			const raw = localStorage.getItem('flashcards_session');
+			if (!raw) {
+				console.log("no raw data");
+				return;
+			}
+			try {
+				const session = JSON.parse(raw);
+				console.log("raw : " + raw);
+				if (session.mode === 'learn') {
+					const enabled = dataSources.filter(s => s.enabled);
+					if (enabled.length === 0) {
+						console.log("no enabled data sources");
+						return;
+					}
+
+					if (!loadCardsBase()) {
+						console.log("no base cards")
+						return;
+					}
+					const recMap = session.recognitionMap || {};
+					cards.forEach(c => {
+						if (recMap[c.front] !== undefined) c.recognition = recMap[c.front];
+					});
+
+					deck = [];
+					excluded = [];
+					const deckSet = new Set(session.deckFronts || []);
+					const exSet = new Set(session.excludedFronts || []);
+
+					(session.deckFronts || []).forEach(f => {
+						const idx = cards.findIndex(c => c.front === f);
+						if (idx !== -1) deck.push(idx);
+					});
+
+					(session.excludedFronts || []).forEach(f => {
+						const idx = cards.findIndex(c => c.front === f);
+						if (idx !== -1) excluded.push(idx);
+					});
+
+					cards.forEach((c, idx) => {
+						if (!deckSet.has(c.front) && !exSet.has(c.front)) {
+							deck.push(idx);
+						}
+					});
+
+					stage = session.stage || 'front';
+					currentIdx = null;
+					if (session.currentFront) {
+						currentIdx = cards.findIndex(c => c.front === session.currentFront);
+					}
+					if (currentIdx === -1) currentIdx = deck.length > 0 ? deck[0] : null;
+
+					viewingExcluded = session.viewingExcluded || false;
+
+					setMode('learn');
+					renderLearn();
+				}
+			} catch (e) { console.error('Failed to restore session', e); }
+		}
+
+		function FlashCardsContentLoaded() {
+			loadDataSources();
+			renderSources();
+			restoreSession();
+		}
+		document.addEventListener('DOMContentLoaded', FlashCardsContentLoaded);
+	</script>
+	<!-- additional data sources, in separate file to reduce this file size -->
+	<script src="words0.js" defer></script>
+	<script src="words1.js" defer></script>
+</body>
+
+</html>

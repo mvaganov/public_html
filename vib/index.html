@@ -1,0 +1,79 @@
+<script>
+function ById(name) { return document.getElementById(name); }
+
+//var successBool = window.navigator.vibrate(pattern);
+
+//window.navigator.vibrate(200); // vibrate for 200ms
+function sum(numbers) {
+	var count = 0;
+	for(var i = 0; i < numbers.length; i++){
+		count += numbers[i];
+	}
+	return count;
+}
+
+var currentPattern = null;
+var nextPattern = null;
+
+var DoVibrate = function() {
+	if(currentPattern === null) {
+		currentPattern = nextPattern;
+		if(currentPattern === null) return;
+		ById("output").innerHTML += "+";
+		var ms = sum(currentPattern);
+		window.navigator.vibrate(currentPattern);
+		setTimeout(StopVibrate, ms);
+	}
+}
+var StopVibrate = function() {
+	currentPattern = null;
+	if(nextPattern != null){
+		DoVibrate();
+	}
+}
+
+function vib(event, extra) {
+	console.log(event);
+	ById("output").innerHTML = "";//extra+ " " +event + " " +JSON.stringify(event)+"\n"+JSON.stringify(event.touches);
+	if(event.touches != null){
+		nextPattern = [event.touches[0].clientX, event.touches[0].clientY];
+	} else {
+		nextPattern = [event.clientX, event.clientY];
+	}
+	if(extra == 'tend') {
+		nextPattern = null;
+		return;
+		//currentPattern = null;
+	}
+	if(currentPattern == null){
+		DoVibrate();
+	}
+	//var pattern = [100,30,100,30,100,30,200,30,200,30,200,30,100,30,100,30,100];
+	//var duration = sum(pattern);
+	//window.navigator.vibrate(pattern); // Vibrate 'SOS' in Morse.
+}
+function vibtest() {
+	var pattern = [100,30,100,30,100,30,200,30,200,30,200,30,100,30,100,30,100];
+	window.navigator.vibrate(pattern); // Vibrate 'SOS' in Morse.
+}
+</script>
+<style>
+.tbutton {
+	width:90%;
+	height:80%;
+	background-color:#888;
+}
+.bigtext {
+	font-size: 50pt;
+}
+
+</style>
+<div class="tbutton" 
+	ontouchstart="vib(event,'tstart')"
+	ontouchmove="vib(event,'tmove')"
+	ontouchend="vib(event,'tend')">
+</div>
+<br><br><br>
+
+<button class="bigtext" type="button" onclick="vib(event, 'tend')">stop vibrating!!</button>
+<div id="output"></div>

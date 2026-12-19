@@ -1,0 +1,65 @@
+<script>
+function Voice_Speak(text, voice, callback) {
+	var u = new SpeechSynthesisUtterance();
+	u.text = text;
+	if((typeof voice) == 'string') { voice = Voice_GetVoiceObject(voice); }
+	if(voice) {
+		console.log(voice.name+": "+text);
+		u.voice = voice;
+	}
+	u.onend   = function ()  { if (callback) { callback(null); } };
+	u.onerror = function (e) { if (callback) { callback(e);    } };
+	speechSynthesis.speak(u);
+}
+/**
+@param {string} voicename
+@return {SpeechSynthesisVoice} or null if there is no voice by the given name
+*/
+function Voice_GetVoiceObject(voicename) {
+	if(voicename) {
+		voicename = voicename.toLowerCase();
+		voices = speechSynthesis.getVoices();
+		for(var i = 0; i < voices.length; ++i) {
+			if(voices[i].name.toLowerCase() == voicename.toLowerCase()) {
+				return voices[i];
+			}
+		}
+	}
+	return null;
+}
+(function Voice_Initialize() {
+	// prompt the speechSynthesis object to load some voices
+	if (typeof speechSynthesis !== 'undefined' && speechSynthesis.onvoiceschanged !== undefined) {
+		speechSynthesis.onvoiceschanged = function(){
+			// var outstring = "voices available: ";
+			var select = document.getElementById("voiceselect");
+			for(var i = select.options.length - 1; i >= 0; i--) { select.options[i] = null; }
+			voices = speechSynthesis.getVoices();
+			for(var i = 0; i < voices.length; ++i) {
+				var option = document.createElement("option");
+				option.text = voices[i].name+" ("+voices[i].lang+")";
+				option.value = voices[i].name;
+				select.appendChild(option);
+				// outstring += ((i>0)?", ":"")+option.text;
+			}
+			// console.log(outstring);
+		};
+	}
+})();
+</script>
+
+<button id="voicedo" onclick="Voice_Speak(document.getElementById('voicewords').value, document.getElementById('voiceselect').value);">test speech</button>
+<select id="voiceselect"></select>
+<input id="voicewords" value='testing. 1, 2, 3.'>
+<script> // setup voice testing UI
+function voicedo(event){
+	event.preventDefault();
+	if(event.keyCode===13){
+		document.getElementById("voicedo").click();
+	}
+}
+var input = document.getElementById("voiceselect");
+input.addEventListener("keyup", voicedo);
+input = document.getElementById("voicewords");
+input.addEventListener("keyup", voicedo);
+</script>

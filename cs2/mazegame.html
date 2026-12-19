@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<style>
+canvas { background-color: #f1f1f1; }
+</style>
+</head>
+<body onload="startGame()" >
+<script>
+var WID = 16, HEI = 12;
+var maze =
+"################"+
+"#S   k#k #     #"+
+"# ######d#k## ##"+
+"# #    d ###   #"+
+"# # ## #  k# # #"+
+"# #dk# # ### # #"+
+"#   ## ###   # #"+
+"##d# #   #d### #"+
+"#  # ###   #   #"+
+"# ##   #####d###"+
+"#    #    k#  G#"+
+"################";
+function drawmaze() {
+    var col=0,row=0,index=0;
+    var sqw = 20, sqh = 20, x, y, c;
+    var ctx = myGameArea.canvas.getContext("2d");
+    for(row=0;row<HEI;row++){
+        for(col=0;col<WID;col++){
+            index = row*WID+col;
+            x = col*sqw, y = row*sqh;
+            c = "#fff";
+            switch (maze[index]) {
+                case '#': c="#000"; break;
+                case 'S': c="#ddd"; break;
+                case 'G': c="#0F0"; break;
+                case 'd': c="#883"; break;
+                case 'k': c="#fd3"; break;
+            }
+            ctx.fillStyle = c;
+            ctx.fillRect(x, y, sqw, sqh);
+        }
+    }
+    x = myGameArea.p.x * sqw, y = myGameArea.p.y * sqh;
+    ctx.fillStyle = "#44f";
+    ctx.fillRect(x, y, sqw, sqh);
+    if(myGameArea.winner) {
+        ctx.font = "30px Arial";
+        ctx.fillStyle = "#0f0";
+        ctx.textAlign = "center";
+        ctx.fillText("Winner!",myGameArea.canvas.width/2, myGameArea.canvas.height/2);
+    }
+}
+
+function userkey(e){
+    e = e || window.event;
+    var p = myGameArea.p;
+    var oldP = {x:p.x,y:p.y};
+    if (e.keyCode == '38' || e.keyCode == "W".charCodeAt(0)) { // up arrow
+        p.y--;
+    } else if (e.keyCode == 40 || e.keyCode == "S".charCodeAt(0)) { // down arrow
+        p.y++;
+    } else if (e.keyCode == 37 || e.keyCode == "A".charCodeAt(0)) { // left arrow
+        p.x--;
+    } else if (e.keyCode == 39 || e.keyCode == "D".charCodeAt(0)) { // right arrow
+        p.x++;
+    } else if (e.keyCode == '\n'.charCodeAt(0) || e.keyCode == '\r'.charCodeAt(0)) { // activate door/key mode
+        var index = maze.indexOf("S");
+        var p = {x:index%WID,y:parseInt(index/WID)}
+        myGameArea.p = p;
+    } else {
+        //console.log("key: "+e.keyCode)
+    }
+    if(p.x < 0 || p.x >= WID || p.y < 0 || p.y >= HEI
+    || maze[p.y*WID+p.x] == '#') {
+        p.x = oldP.x; p.y = oldP.y;
+    }
+    if(maze[p.y*WID+p.x] == 'd') {
+        if(!myGameArea.keys) {
+            p.x = oldP.x; p.y = oldP.y;
+        } else {
+            myGameArea.keys--;
+            maze = strReplace(maze, p.y*WID+p.x, ' ');
+        }
+    }
+    if(maze[p.y*WID+p.x] == 'k') {
+        if(!myGameArea.keys)myGameArea.keys=0;
+        myGameArea.keys++;
+        maze = strReplace(maze, p.y*WID+p.x, ' ');
+    }
+    if(maze[p.y*WID+p.x] == 'G') {
+        myGameArea.winner = true;
+    }
+};
+
+function strReplace(str, index, replacement) {
+    return str.substring(0,index)+replacement+str.substring(index+1);
+}
+
+function startGame() {
+    myGameArea.start();
+    var index = maze.indexOf("S");
+    var p = {x:index%WID,y:parseInt(index/WID)}
+    myGameArea.p = p;
+    document.onkeydown = function (e){userkey(e);drawmaze();}
+    drawmaze();
+}
+
+var myGameArea = {
+    canvas : document.createElement("canvas"),
+    start : function() {
+        this.canvas.width = 320;
+        this.canvas.height = 240;
+        this.context = this.canvas.getContext("2d");
+        document.body.insertBefore(this.canvas, document.body.childNodes[0]);
+        this.frameNo = 0;
+        },
+    clear : function() {
+        this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+}
+</script>
+</body>
+</html>

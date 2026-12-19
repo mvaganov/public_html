@@ -1,0 +1,388 @@
+<!-- R2H coaching: https://acf4all.medium.com/5-things-i-learned-about-leadership-and-project-management-with-a-high-school-startup-team-f84abda55727 -->
+<head>
+<style>html{font-family:sans-serif;}</style>
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.5.7/angular.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/angular-sanitize/1.5.7/angular-sanitize.min.js"></script>
+<script>
+var imgDefault = {width:200, border:1};
+var data = [{
+	title:"KingsBishop2022",thumbs:[{img:"images/kingsbishop2022.png",link:"../unity/kingsbishop"}],
+	date:{y:2022,m:10,d:25},
+	tags:["unity3d","personal","game"],
+	content:"I'm working on an implementation of Chess, just for fun. I wrote a chess game for a game jam many years ago, and wanted to find the time to finish it. Why not now?",
+},{
+	title:"NonStandard Assets",thumbs:[{img:"images/nonstandard.png",link:"https://github.com/mvaganov/NonStandard"}],
+	date:{y:2021,m:2,d:2},
+	tags:["unity3d","personal"],
+	content:"After many years of developing my own library of code for Unity, I'm open sourcing it here. This evolved from the 2021 Global Game Jam. I'm using this in my game about project management, and share parts of it regularly with students.",
+},{
+	title:"GGJ 2021: Lost and Found",thumbs:[{img:"images/ggj2021.png",link:"https://codegiraffe.com/unity/ggj2021"}],
+	date:{y:2021,m:2,d:2},
+	tags:["unity3d","game","gamejam"],
+	content:"This is the <a href='https://codegiraffe.com/unity/ggj2021'>2021 Global Game Jam entry</a> I did alone, during the Covid19 pandemic. I used a character controller I made earlier, and created a generating maze, with automatically placed goals. The point of the game is to seek out lost inhabitants of the dark maze. As you fulfill their desires, they become aware of how their fixation has led them astray, and having helped them acheive their goals, they find themselves by surrender to your purpose.",
+},{
+	title:"GGJ 2020: Above Water",thumbs:[{img:"images/abovewater.png",link:"https://codegiraffe.com/abovewater"}],
+	date:{y:2020,m:2,d:2},
+	tags:["unity3d","game","gamejam"],
+	content:"This is the <a href='https://globalgamejam.org/2020/games/abovewatertv-2'>2020 Global Game Jam entry</a> I did with my group. I used a character controller I made earlier, and created a Maslow's Hierarchy of Needs, and a bunch of other gameplay code.<br><br>There is a <a href='http://codegiraffe.com/abovewater'>web-playable version here</a>!",
+},{
+	title:"Voice Synthesis Schedule Web App",thumbs:[{img:"images/computer_voice_favicon.png",link:"../alarm/alarm.html"}],
+	date:{y:2020,m:1,d:11},
+	tags:["academic","work history","education"],
+	content:"I made a <a href='../alarm/alarm.html'>voice synthesis schedule announcement web-app</a> while I was working at SHP, and I repurposed it to do schedule announcement during a FIRST Robitics competition that I was an FTA at. Might be useful again in the future..<a href='../talk'>.</a>",
+},{
+	title:"NonStandardPlayer.unitypackage",thumbs:[{img:"images/u3dchar1.png",link:"https://tinyurl.com/u3dchar0"}],
+	date:{y:2019,m:12,d:10},
+	tags:["unity3d","game","education"],
+	content:"Unity took the standard assets out of the default install, so <a href='https://tinyurl.com/u3dchar0'>here</a> is the character controller I point people to download for their first Unity experience. It could use some changes, but it's pretty usable. Made this while on vacation, teaching a Unity class in Seoul.",
+},{
+	title:"Engineer Evaluation",thumbs:[{img:"images/ecm2019.png",link:"https://docs.google.com/presentation/d/1mCDm1fkvAA9iSGsRERUd-WOh-Ku6_mEYOUnahgDsBvw/edit?usp=sharing"}],
+	date:{y:2019,m:10},
+	tags:["academic","work history","engineering"],
+	content:"While working at Lightside Games, I developed a methodology for <a href='https://docs.google.com/presentation/d/1mCDm1fkvAA9iSGsRERUd-WOh-Ku6_mEYOUnahgDsBvw/edit?usp=sharing'>classifying</a> and evaluating software engineers for our startup. Maybe these ideas might be useful to other people too!",
+},{
+	title:"Pixel 2XL Custom Phone Case",thumbs:[{img:"images/pixel2xl_v5.png",link:"models/pixel2xl_v5.stl"}],
+	date:{y:2019,m:2},
+	tags:["Blender","personal"],
+	content:"I made this <a href='models/pixel2xl_v5.stl'>phone case for a Pixel2 XL</a> using Blender. I need to print out another one of these, my current one is falling appart!",
+},{
+	title:"Host Sweet Host",thumbs:[{img:"images/ggj2019.png",link:"http://codegiraffe.com/unity/ggj2019"}],
+	date:{y:2019,m:1,d:22},
+	tags:["unity3d","game","gamejam"],
+	content:"This is the <a href='https://globalgamejam.org/2019/games/host-sweet-host'>2019 Global Game Jam entry</a> I did with my group. I added code to a character controller that was started by another member, adding extra controls, animations, sound support, AI, and other stuff.<br><br>There is a <a href='http://codegiraffe.com/unity/ggj2019'>web-playable version here</a>!",
+},{
+	title:"YouTube videos to help create 3D Video Models and Animation",thumbs:[{img:"images/donut.png",link:"https://youtu.be/TPrnSACiTJ4"}],
+	date:{y:2018,m:10,d:30},
+	tags:["unity3d","Blender","education"],
+	content:"I didn't make these resources, but I've used them, and they're good enough that I point people in their direction.<ul><li>Animated Character Tutorial w/ Blender+Unity: <a href='https://youtu.be/aAO4C_8y0w8'>https://youtu.be/aAO4C_8y0w8</a></li><li>Detailed Human Figure Modeling w/ Blender: <a href='https://youtu.be/7KXDtTvnfwo'>https://youtu.be/7KXDtTvnfwo</a></li><li>Blender2.8 donut: <a href='https://youtu.be/TPrnSACiTJ4'>https://youtu.be/TPrnSACiTJ4</a></li><li>12 Principles of Animation: <a href='https://youtu.be/uDqjIdI4bF4'>https://youtu.be/uDqjIdI4bF4</a></li>",
+},{
+	title:"Building Virtual Worlds",thumbs:[{img:"images/BVW.png",link:"https://github.com/mvaganov/bvw2018"}],
+	date:{y:2018,m:5},
+	tags:["unity3d","academic","education","VR"],
+	content:"<a href=\"https://docs.google.com/document/d/14_ZD9UPfZvpFGL_XUJaYtjittKTdxq9EdBaeyZKE6Sc/edit?usp=sharing\">This</a> is a course I developed for Sacred Heart Prep, where Sophomores, Juniors, and Seniors use Unity3D and Occulus Rift to create their own Virtual Reality experiences.<br>The collective project (final deliverable of the class) can be found <a href=\"https://github.com/mvaganov/bvw2018\">here</a>.<br>The character controller is a modified version of the version 3 VRTK controller, with slightly different Unity-preview-simulator support for hands.",
+},{
+	title:"Break Force",thumbs:[{img:"https://ggj.s3.amazonaws.com/styles/game_sidebar__normal/game/featured_image/titlecard_6.png",link:"https://globalgamejam.org/2018/games/break-force"}],
+	date:{y:2018,m:1},
+	tags:["unity3d","game","gamejam"],
+	content:"<a href=\"https://globalgamejam.org/2018/games/break-force\">This</a> is my 2018 Global Game Jam entry, done at Cogswell College.<br>I was the lead developer, with 6 (!) artists, who put tons of art polish onto a prototype that I spent 20 minutes making. Most of the Game Jam was art integration, and it was really fun to see it all come together like it did.",
+},{
+	title:"CmdLine.cs",
+	date:{y:2017,m:12},thumbs:[{img:"images/cmdline.png",link:"images/cmdline.html"}],
+	tags:["C#","education","game","tool"],
+	content:"I wrote a command-line terminal emulator for Unity3D. It's pretty useful!",
+},{
+	title:"Boolean Logic Quiz in Repl.it",
+	date:{y:2017,m:11,d:19},thumbs:[{img:"images/boolquiz.png",link:"https://repl.it/@mvaganov/boolean-logic-quiz"}],
+	tags:["Python","education","academic","game"],
+	content:"<a href='https://repl.it/@mvaganov/boolean-logic-quiz'>https://repl.it/@mvaganov/boolean-logic-quiz</a><br>An automated boolean-logic quiz. Public License, so steal it and use it!",
+},{
+	title:"Manifesto",thumbs:[{img:"../calcpersecond.png",link:"https://github.com/mvaganov/self/blob/master/manifesto.md"}],
+	date:{y:2017,m:10,d:20},
+	tags:["personal"],
+	content:"<a href='https://github.com/mvaganov/self/blob/master/manifesto.md'>My manifesto</a>, which I really should have written down someplace. I <a href='http://codegiraffe.com/talk/'>talk</a> about it enough.",
+},{
+	title:"Teaching CS1 at Sacred Heart",
+	date:{y:2017,m:10,d:20},
+	tags:["academic","work history"],
+	content:"I've been teaching at Sacred Heart since 2015. <a href='https://drive.google.com/open?id=0BwGOlyP8nVY8UGRESGdZaDJNcFk'>this</a> is my flagship class, CS1.<br><a href='https://drive.google.com/drive/folders/11qTSwRXRZtfZ4Jnc5ZaiQTe7js41fbYx?usp=sharing'>Here's the 2018-19 version</a>",
+},{
+	title:"Ethos",thumbs:[{img:"images/ethos.png",link:"http://codegiraffe.com/qeval/qual.html"}],
+	date:{y:2016,m:10},
+	tags:["education","javascript","intelligence augmentation"],
+	content:"While trying to create an alternative way to assess students, I developed <a href='http://codegiraffe.com/qeval/qual.html'>this qualities and personality evaluation system</a>.<br>This is a work in progress, like so many other projects, with a missing back-end, and missing scoring-over-time visualizations, but it's a workable prototype to at least explain what I'm going for.<br>Ask me about it in person!",
+},{
+	title:"Portfolio Refactor",
+	date:{y:2016,m:9,d:5},
+	tags:["javascript"],
+	content:"Finally re-coded my portfolio on an idle labor-day, to be more data driven. Now using Angular.js and some other hacky javascript for filters.",
+},{
+// TODO update!
+	title:"Legend of Tower: Blood Axe", thumbs:[{img:"images/bloodaxe.png", link:"../unity/7drl2015.html"}],
+	date:{y:2015,m:6},
+	tags:["unity3d","game"],
+	content:"<p><a href=\"../unity/7drl2015.html\">Work In Progress</a> roguelike, originally started as a 7-Day-RogueLike in 2015.</p>",
+},{
+// TODO recompile for web
+	title:"mobius", thumbs:[{img:"images/mobius.png", link:"../unity/mobius.html"}],
+	date:{y:2014,m:7},
+	tags:["unity3d","toys"],
+	content:"<p><a href=\"../unity/mobius.html\">[This]</a> is some idle programming while on a summer vacation trip in 2014.</p>"
+},{
+// TODO recompile for web
+	title:"Come Together Citizen", thumbs:[{img:"images/cometogether.png", link:"../unity/cometogether.html"}],
+	date:{y:2014},
+	tags:["unity3d","game"],
+	content:"<p><a href=\"../unity/cometogether.html\">[This]</a> is my entry in the Code for the Kingdom hackathon 2014. It's a game about community building. Connect people of similar values to win!</p>",
+},{
+// TODO recompile, make iPhone build
+	title:"Doves of the Multiverse", thumbs:[{img:"images/doves.png", link:"../unity/doves.html"}],
+	date:{y:2013},
+	tags:["unity3d","game"],
+	content:"<p><a href=\"../unity/doves.html\">[This]</a> is my May14 Yacht Club. The theme was \"flappy bird\".</p>"
+},{
+	title:"Magetower", thumbs:[{img:"images/magetower.png", link:"../unity/magetower.html"}],
+	date:{y:2013},
+	tags:["unity3d","toys"],
+	content:"<p><a href=\"../unity/magetower.html\">[This]</a> is a few hours of idle hacking, whimsically trying to re-create a board game called \"Wizwar\" in Unity3D.</p>\n<p>The Unity3D source code is available <a href=\"../unity/magetower.zip\">here</a>, which might be helpful for anyone who wants a map generation algorithm that uses an easy-to-edit ASCII based map.</p>"
+},{
+// TODO recompile for web (?)
+	title:"Hunter Blaster Fiasco (2)", thumbs:[{img:"images/hb2.png", link:"../unity/hb2.html"}],
+	date:{y:2013},
+	tags:["unity3d","game"],
+	content:"<p><a href=\"../unity/hb2.html\">[This]</a> is the result of some leisure programming during the 2013 winter break. I got pretty excited about this project, since it's a continuation of a game idea I've been stewing for a few years, one that you can see earlier examples of below.</p>\n<p>I plan on getting back to this sometime in the near future. It's a stepping stone in a larger program idea I have, which neccessarily requires that I can model extremely complex AI interactions while simulating an economy.</p>"
+},{
+	title:"Platformer", thumbs:[{img:"images/platformer.png", link:"../java/toys/platformer.html"}],
+	date:{y:2013},
+	tags:["java","game"],
+	content:"<p><a href=\"../java/toys/platformer.html\">[This]</a> applet is a side project that I started after checking out <a href=\"http://www.youtube.com/watch?v=9dzhgsVaiSo\">a platforming game tutorial</a> that I found on YouTube. Anyone interested in seeing an example of <a href=\"images/platformeruml.png\">\"Game Engine Architecture\"</a>, applied to that example, may want to check <a href=\"https://github.com/mvaganov/platformer\">my source code (on Github)</a> out.</p>\n<p>Notably, the included source code shows how to make and use: Axis Aligned Bounding Boxes, data-driven animated sprites with scripted collision and damage rectangles, a simple resource manager, and a Cell Space partition.</p>"
+},{
+	title:"Prof. Vaganov's Game Engine and Architecture Course",
+	date:{y:2013},
+	tags:["academic","C/C++"],
+	content:"<pre>game.init();\nwhile(game.isRunning())\n{\n	game.draw();\n	game.getUserInput();\n	game.update();\n}\ngame.release();</pre><p>This is a public place to access data related to Prof. Vaganov's On-campus Game Engine and Architecture course (GSP420, summer session B).</p>\n<ul>\n"+
+	"<li> <a href=\"https://docs.google.com/document/d/1SZzW_1S76wsvIElH-jx-XJt_QAtPVPo-54whBQpljno/edit?usp=sharing\">Syllabus</a></li>\n"+
+	"<li> <a href=\"https://docs.google.com/document/d/1zt5Qb3FR3jjg5kX75LsnZqLDQF9lplZYm0sOabWzXtk/edit?usp=sharing\">Reveiw Exam</a></li>\n"+
+	"<li> <a href=\"https://docs.google.com/document/d/1ZBlB0_ST-s8r5wDF9_83iXprLV_ZwAFwxQN8e-GDp5A/edit?usp=sharing\">Block Puzzle Lab</a></li>\n"+
+	"<li> <a href=\"https://docs.google.com/document/d/1xAkmVJofYIfGoWQnXazK0p3ZR7syLRfrjkDBvQzzUos/edit?usp=sharing\">Another Game Project</a></li>\n"+
+	"<li> <a href=\"https://docs.google.com/document/d/1xE6tMt7Tde4a2BSK7RbE5JWyqO9vFyCQjoMG5DCYX1Y/edit?usp=sharing\">Group Project</a></li>\n"+
+	"<li> <a href=\"https://docs.google.com/presentation/d/0B_-i_g6QQ9b8TjhuRXpHa2tUYUE/edit?usp=sharing&ouid=110128331043025672583&resourcekey=0-Gzm2gH4vTts-W3PBZJ5RkA&rtpof=true&sd=true\">C/C++ Compiling lecture</a></li>\n"+
+	"</ul>"
+},{
+// TODO update for Unity5+
+	title:"Unity3D Beginner Tutorials",thumbs:[{
+	link:"https://github.com/CoderDojoSV/Unity/blob/master/Day-1/u3d-tut-1.pdf?raw=true", img:"images/xyzhand.png"},{
+	link:"https://github.com/CoderDojoSV/Unity/blob/master/Day-3/u3d-tut-2.pdf?raw=true", img:"images/faeriefire.png"},{
+	link:"https://github.com/CoderDojoSV/Unity/blob/master/Day-4/u3d-tut-3.pdf?raw=true", img:"images/btp_redline.png"}],
+	date:{y:2013},
+	tags:["academic","unity3d"],
+	content:"<a href=\"http://codegiraffe.com/unity/tut_web.html\">This is original content, based on what I teach in Unity3D tutorial classes.</a> I'm releasing this content under the permissive\n<a href=\"http://en.wikipedia.org/wiki/MIT_License\">MIT license</a>, so feel free to use it however you wish!</p><p>\n<a href=\"https://drive.google.com/file/d/0B_-i_g6QQ9b8UlpQdFd2eDBzbVU/edit?usp=sharing\">Tutorial 1: Unity3D Basics</a>\n<ul>\n<li>Unity3D installation</li><li>Unity3D UI basics</li><li>Simple 3D concepts</li><li>Creating objects and manipulating them in the editor</li><li>Using the standard first-person control</li><li>Common Game Development terminology</li><li>Preview of Unity3D scripting in C#</li></ul></p><p>\n<a href=\"https://drive.google.com/file/d/0B_-i_g6QQ9b8VUJ3MGNQUEVaQTA/edit?usp=sharing\">Tutorial 2: Materials and Particle Systems</a><ul><li>Creating simple materials</li><li>Basic practical information about shaders</li><li>Making simple textures with MSPaint</li><li>Simple particle effects</li><li>Curve editing</li><li>Textured materials</li><li>Color blending with particle effects</li><li>A variety of particle effects to practice making</li><li>Sub Emitters</li></ul><a href=\"https://drive.google.com/file/d/0B_-i_g6QQ9b8cS1LWjNhRW5zVEU/edit?usp=sharing\">Tutorial 3: Scripting to Shoot a Wandering Entity</a><ul><li>Brief review of Tutorial 1</li><li>Several C# script examples, and simple details about C# scripting</li><li>Prefabs</li><li>Child transforms (child empty objects)</li><li>Simple collision detection with rigidbody physics engine</li><li>Wander behavior AI</li><li>The Bullet-Through-Paper problem</li><li>Example uses of LineRednerer for drawing debug lines</li></ul>"
+},{
+// TODO recompile for web
+	title:"Quaternion Insanity",thumbs:[{
+	link:"../unity/quaternioninsanity.html",img:"images/quaternioninsanity.png"},{
+	link:"../unity/quaternioninsanity2.html",img:"images/quaternioninsanity2.png"}],
+	date:{y:2013,m:5},
+	tags:["unity3d","game"],
+	content:"<p><a href=\"../unity/quaternioninsanity.html\">[This]</a> is a winning entry into the Yacht Club game jam, held at the DeVry Fremont dorms, May 2013. I did this alone, in less than 48 hours.</p><p>It was a nightmare getting the up-vector stuff working as well as it is, though I'm still not quite happy with it. Yacht Club participants heard me mutter a few times \"Quaterions!\", while shaking my fist.</p><p>This game suffered from the classic game development curse: it was fun enough to play that I spent time playing it, when I should have been writing Graph code, and adding features like AI opponents, and sounds. Maybe one day I'll do those things. This concept is pretty fun.</p><p><a href=\"../unity/quaternioninsanity2.html\">[This]</a> is the updated version, with a few sounds implemented, more interesting level generation, and most importantly, some major re-implementation of player rotation code. It's now clean enough to support a 3rd person view!</p>"
+},{
+// TODO use and link-to latest pastebin version
+	title:"MergerGame + CLI",thumbs:[{link:"../cpp/samples/mergerGame_CLI.zip",img:"images/mergergame.png"}],
+	date:{y:2013},
+	tags:["C/C++","game"],
+	content:"<p><a href=\"../cpp/samples/mergerGame_CLI.zip\">[This]</a> is an updated Mergergame (example project inspired by students), this time using the most recent version of my CLI (Command Line Interface) abstraction layer for Windows/*nix in C++. It also contains a custom memory allocator I've been toying with.</p><p>There is a Visual Studio 2010 solutin in the zip file, AND the code compiles using gcc make, even in *nix! Anyone is welcome to take and use this code. I'll probably continue to use it to teach simple game development in the future.</p>"
+},{
+// TODO recompile for web
+	title:"Tinman",
+	date:{y:2013},
+	tags:["unity3d","game","gamejam"],
+	content:"<table border=0 width=100%><tr><td align=center ><a href=\"../unity/tinman.html\"><img src=\"images/tinman.png\" border=1></a></td><td><p><a href=\"../unity/tinman.html\">[This]</a> an entry submitted to the 2013 Global Game Jam.</p>Our &lt; 48-hour team was primarily 4 people:<ul><li>Myself (lead programmer/technical-artist/3D modeler)</li><li>My buddy from college/work (producer/designer/programmer/technical-artist)</li><li>and 2 cool guys we met on site (programmer/sound-engineer, 2D texture artist/3D modeler)</li></ul></td></tr></table><table border=0><tr><td width=50% valign=top>The 4 of us created:<ul><li>A top-down perspective prototype that allowed a player to move with an X-Box controller</li><li>Shooting and destructability</li><li>AI for enemies</li><li>Spawning for enemies</li><li>Sounds for in-game actions (thanks <a href=\"http://www.bfxr.net\">www.bfxr.net</a>)</li><li>3 textures with normal maps and light maps</li><li>4 particle effects and projectiles</li><li>3 non-primitive 3D models (not rigged)</li><li>several images for HUD UI, including 3 animated sprites, and code to make it all work together</li><li>map loader that could generate maps from a text file (and a test map)</li><li>2 player controls, including camera code to keep them both visible (still buggy)</li><li>a heart-rate +cool-down mechanic (for the game theme: heartbeat)<li>tweaks to improve performance and fix bugs</li><li>simple UI code for game and title screen</li></ul></td><td width=50% valign=top>We had additional help from extra people for:<ul><li>1 3D model</li><li>In-game music (removed from web build for download-size issues)</li><li>Title screen graphics</li><li>technical problems with Unity (particularly for XBox controller input)</li></ul>We did not create (despite planning):<ul><li>In-game items and pickups</li><li>Special abilities, including new attacks</li><li>A-star path finding</li><li>Random level generation</li><li>Customizable controller settings</li><li>Rigged models</li></ul></td></td></table>Our process was fairly simple, but I think it went as smoothly as it did because my friend and I have some industry experience, including programming and management/planning. Our general goal was to \"just make the game\", and I think the actual execution went quite well. I would generalize our process as:<ul><li>Early phase</li><ol><li>Design: basic game concept+genre, itemized+prioritized gameplay features, and itemized+prioritiezed art assets. Oh, and maybe a story. Ideally 1 person leads the design, with creative input from others.</li><li>Start the game prototype ASAP (potentially right when gameplay genre is defined), and get something playable that can be appended to by other team members. This is a Lead Programmer Bottleneck/Critical-Path-type task.</li><li>While the prototype is being developed, a technical manager is organizing a shared drop-box/repository/source-control, centralizing contacts, and getting communication and asset sharing processes clearly established.</li><li>Non-lead engineers are doing research and writing code for important-but-not-prototype-required code.</li><li>Artists are drawing concept art and working with a designer to establish a theme for the game, and make the vision as visible as possible. An art asset list is created with a designer/producer.</li></ol><li>Mid phase</li><ol><li>Programmers program. Incrementally add features to the prototype till it looks like the game you expected. A lead engineer identifies tasks for other engineers while the lead does the \"heavy lifting\". Regular engineers write gameplay/UI/scripts/support-systems, the Lead engineer integrates them, and does the really hard systems otherwise.</li><li>Artists do work identified in the planned asset list, and the engineers integrate the art. \"Technical Artists\" do the art assets AND integrate, which improves the speed of the process and quality of the art.</li><li>Producers find roadblocks for the team members and clear them, generally staying out of the team's way otherwise, spending time absorbing (and shielding the team from) administrative responsibility</li></ol><li>Late phase (crunch time)</li><ol><li>Engineers fix bugs and cram final features and art in. During the early/mid-phase, technology is designed with a long-term perspective. During the late phase, the perspective is \"just finish this, and we're done.\"</li><li>Artists keep doing art, but a bit faster and less polished, with less design freedom.</li><li>Producers keep doing the same as mid-phase, just under more stress. At the end, final administrative tasks are handled while the technical team crams in work behind the scenes.</li></ol></ul>Every actual game development experience I've had has been in that pattern. Even the game-jams follow the pattern, just more compressed."
+},{
+// TODO remove?
+/*		title:"CLI (Command Line Interface)",thumbs:[{link:"../cpp/samples/CLI_gameTest.zip",img:"images/cligametest.png"}],
+	date:{y:2012},
+	tags:["C/C++"],
+	content:"<p><a href=\"../cpp/samples/CLI_gameTest.zip.zip\">[This]</a> library gives some tools to make colored command-line applications in Windows (win32's CMD.EXE) and Linux (TTY terminals like Xterm).</p><p>I've written libraries like this many times in classes I've taught, but I decided to put a more directed effort into it while teaching in Uganda. I had to address a portability issue for an introductory-level game development exercise. Half the students had a version of Windows and the other half had a version of Ubuntu. I've included a simple game, like the one discussed during that specific class.</p><p>TODO: update this library with more features (like double-buffering, 3D OpenGL).</p>"
+},{*/
+// TODO recompile for web
+	title:"GDG Graph",thumbs:[{link:"../unity/gdg_graph.html",img:"images/gdg_graph.png"}],
+	date:{y:2012},
+	tags:["unity3d","toys"],
+	content:"<a href=\"../unity/gdg_graph.html\">[This]</a> is a software toy for Graphs, in 3D, with Unity3D. It implements an A* algorithm in a partial co-routine, which you can push forward one iteration at a time with the \"A* [I]terate\" button.</p><p>This was made as an example for the Game Development Guild. The source code is available <a href=\"../unity/gdg_graph.zip\">[Here]</a>."
+},{
+	title:"C/C++ Intro-level Programming Coursework",
+	date:{y:2012},
+	tags:["academic","C/C++"],
+	content:"<p><a href=\"https://docs.google.com/document/d/15UTdIkusO8r-9v5dDB8uekljECEolk0SecYeT8ISdzY/edit\">A list of homework assignments</a></p><p><a href=\"https://docs.google.com/spreadsheet/ccc?key=0Av-i_g6QQ9b8dHdIa1NJOFBBT1hCT0V3aHBIM0ZZd3c\">A vocabulary list study guide</a></p><p><a href=\"http://codegiraffe.com/portfolio/mvaganov_lectures_20121102.zip\">A collection of powerpoint lectures, mostly for intro-level C/C++</a></p><i>Interesting resources for learning computer science that are not mine</i><ul><li><a href=\"https://www.youtube.com/watch?v=rtI5wRyHpTg\">Transistors & The End of Moore's Law</a> is a fantastic YouTube video explaining transistors and what is going to stop Moore's law.<li><a href=\"http://www.computerscienceforeveryone.com\">Computer Science for Everyone</a> is another excellent resource for learning about computing and computer programming. It's a fairly evenly paced, conceptually rich, academic, methodical approach to teaching programming. I think that my lectures, in contrast, are informationally dense, distracting, highly practical, and demanding-of-attention.<li><a href=\"http://www.youtube.com/watch?v=jDQROzrFD1o\">This old US Navy documentary</a> is also a genuinely interesting source for learning about computers.<li><a href=\"http://www.codecademy.com/\">Codecademy</a> teaches JavaScript and other programming, from a pretty basic level, by example!<li><a href=\"http://codingbat.com/\">Codingbat</a> gives Java and Python assignments, and automated testing on the web!<li><a href=\"http://programmingbydoing.com/\">Programbydoing</a> is a long list of incremental Java assignments written by another computer science teacher. I'd say it's more robust than my list of homework assignments above.<li><a href=\"http://c-faq.com/\">c-faq</a> answers Frequently Asked Questions about learning C</ul>"
+},{
+// TODO recompile for web
+	title:"chess in Unity3D",thumbs:[{link:"../unity/chess.html",img:"images/chess.png"}],
+	date:{y:2012,m:7},
+	tags:["unity3d","toys","gamejam"],
+	content:"<p><a href=\"../unity/chess.html\">[This]</a> was done at a July 2012 game jam, at DeVry's Fremont Campus' Dorms, hosted by the Game Developer Guild there.</p><p>You can't castle, or en passant, but you can undo with the backspace key!</p>"
+},{
+	title:"<a href=\"http://www.youtube.com/playlist?list=PL20DFF2387B871BD5\">C++ Tutorials on YouTube</a>",
+	date:{y:2012},
+	tags:["academic","C/C++"],
+	content:"<p><a href=\"http://www.youtube.com/playlist?list=PL20DFF2387B871BD5\">This video series</a> (<-- use this link) is a work in progress. Each one is probably \"Information Overload\", in the traditional Professor Vaganov lecturing style. Luckily, online, you can pause and rewind!</p><p>It would be helpful to follow allong with the tutorials while watching, and to take notes as well. Filling out a <a href=\"https://docs.google.com/spreadsheet/ccc?key=0Av-i_g6QQ9b8dHdIa1NJOFBBT1hCT0V3aHBIM0ZZd3c\">C/C++ vocabulary sheet</a> would be a good start for note taking.</p><iframe width=640 height=480 src=\"http://www.youtube.com/embed/z5yxURKs2HA\" allowfullscreen></iframe><iframe width=640 height=480 src=\"http://www.youtube.com/embed/PpVFnOXw_hQ\" allowfullscreen></iframe><p><i>\"I have done a lot of programming and taken a lot of programming tutorials from books, online, classes, etc. but these tutorials are by far the best that I've seen. So if you guys haven't watched any of the tutorials and even if you have programmed in C++ before, I suggest you watch them! Very easy to follow and learn from.\"</i> - Skyler Summers, GSP115 student, July 2012</p>"
+},{
+// TODO make a Unity version
+	title:"Steering Behavior Demo",thumbs:[{link:"../java/toys/steeringbehavior.html",img:"images/steeringbehavior.png"}],
+	date:{y:2012},
+	tags:["java","toys"],
+	content:"<a href=\"../java/toys/steeringbehavior.html\">[This]</a> is sample output for a Steering Behavior assignment in an Artificial Intelligence class"
+},{
+// TODO recompile for web
+	title:"oroboro",thumbs:[{link:"../unity/oroboro.html",img:"images/oroboro.png"}],
+	date:{y:2012},
+	tags:["unity3d","gamejam"],
+	content:"<p><a href=\"../unity/oroboro.html\">[This]</a> an entry submitted to the 2012 Global Game Jam.</p><p>This app features 3D First Person Shooter controls:</p><ul><li>WASD movement</li><li>mouselook (no mouse-button press needed)</li><li>space to jump</li></ul><p>The game is a bit esoteric... which is a nice way of saying strange. Sleep deprivation probably sustained the non-standard approach to the game design. I'm glad I could get the torroid gravity system to work at least.</p><p>It was intentional that the user would have to figure out the point of the game on their own, like an art piece that encourages the audiance to draw on their own experiences to create meaning. Hint: jump at the other heads, then jump at the ground.</p>"
+},{
+// TODO recompile for web
+	title:"Unity Block Puzzle",thumbs:[{link:"../unity/unityblockpuzzle.html", img:"images/unityblockpuzzle.png"}],
+	date:{y:2012},
+	tags:["unity3d","toys"],
+	content:"<p><a href=\"../unity/unityblockpuzzle.html\">[This]</a> is my first Unity3D application, developed while learning Unity3D during the 2011 winter break.</p><p>This app features 3D First Person Shooter controls:</p><ul><li>WASD</li><li>mouselook with the Right-Mouse Button held</li><li>space to jump (which can be *charged*)</li><li>third person perspective switch with the mouse wheel</li></ul><p>It also has an interactable block that starts a Block Puzzle game, similar to the one I did in Java (see one of the links below).</p><p>The block models were made in Blender, the texture for the game board was made in MS paint, the 3D shapes are stock from Unity3D, the sounds are freeware, including Brahms Hungarian Dance 5 (public domain)</p>"
+},{
+// TODO find source?
+	title:"Hunter Blaster Fiasco - (work in progress)",thumbs:[{
+	link:"../java/toys/resmag.html",img:"images/resmag20111105.png"},{
+	link:"../java/toys/shmup20110915.html",img:"images/shmup20110915.png"},{
+	link:"../java/toys/shmup.html",img:"images/shmup.png"}],
+	date:{y:2011},
+	tags:["java","game","gamejam"],
+	content:"<p><a href=\"../java/toys/resmag.html\">[This]</a> is the continued development, done at the November Yacht Club meeting.</p><p><a href=\"./mvaganov_GDD_HunterBlasterFiasco.docx\">[This]</a> is a Game Design Document, used as a sample GDD for classes, based on this game.</p><p><a href=\"../java/toys/shmup20110915.html\">[This]</a> is the continued development of the game linked below.</p><a href=\"../java/toys/shmup.html\">[This]</a> is the result of 7 hours of work during a 2 day code-jam called 'The Yacht Club' that a Games Industry Professional friend of mine started. It's fun enough that I have every intention of re-visiting the code, and doing more than 7-hours of work on it ;)</p>"
+},{
+// TODO remove this, build features into GDG graph...
+	title:"Graph Example",thumbs:[{link:"../java/toys/graphExample.html",img:"images/graphexample.png"}],
+	date:{y:2011},
+	tags:["java","toys"],
+	content:"<p><a href=\"../java/toys/graphExample.html\">[This is a leisure code project for testing Graph related ideas]</a>. It's a fairly bare-bones randomly-generated graph that can me modified a bit with the mouse. It can produce visualization of Depth-First and Breath-First traversal, which is helpful when explaining Graphs and Graph traversal. (bug: key-listening seems to fails in Ubuntu Chromium)</p><p>This applet also has a custom implementation of the <a href=\"http://en.wikipedia.org/wiki/A*_search_algorithm\">A* search algorithm</a>.I've modified the algorithm into a segmented process, and added some 2D space heuristics to sort the initial Depth-First traversal, along with some other algorithm features.</p><p>I have plans to keep working on it, to turn this into a simple web-based mind-mapping tool. I've already applied some <a href=\"http://www.red3d.com/cwr/steer/\">steering behavior</a> to make the nodes separate and organize themselves, and a <a href=\"http://en.wikipedia.org/wiki/Quadtree\">quad-tree</a> to effeciently (process cost) manage location of many of elements. A simple command-line-interface has been implemented as well, to quickly get around UI limitations while allowing a large amount of extensibility.</p>"
+},{
+// TODO remove this, update Unity Block Puzzle to have a 2D-only mode
+	title:"Block Puzzle Lab",thumbs:[{link:"../java/toys/blockpuzzle.html",img:"images/blockpuzzle.png"}],
+	date:{y:2011},
+	tags:["academic","java","game"],
+	content:"<p>When teaching GSP420, Game Architecture with Lab, I gave out a lab assignment called \"block puzzle lab\" to implement a proper real-time game-loop, along with simple 90-degree 2D-array (image) rotation algorithms, and simple collision detection.</p><p>The lab insists on developing the application in the console, to limit time spent on graphics and focus on writing good logical game code.</p><p><a href=\"../java/toys/blockpuzzle.html\">[This \"block puzzle lab\" implementation]</a>, which is done in Java, implements some features from a popular puzzle game called Tetris.</p>"
+},{
+	title:"C/C++ Network Code Sample",thumbs:[{link:"../cpp/samples/sockets.zip",img:"images/sockets.png"}],
+	date:{y:2011},
+	tags:["academic","C/C++"],
+	content:"<p>Socket code is a very hard thing to write well. Writing it gives a programmer a new appreciation for how complex and powerful human communication is. That's certainly how I felt when I started writing networking code in college. I still hold network programming in high regard, but I've gotten well past being overwhelmed by the difficulty. When writing network code now, my focus is on making it thread-safe, easy to test, easy to debug, portable, secure, and cleanly seperated from protocol concerns.</p><p><a href=\"../cpp/samples/sockets.zip\">[This is an implementation]</a> of C/C++ networking code, written for Windows (though most of the C/C++ is portable) using <a href=\"http://en.wikipedia.org/wiki/Winsock\">WinSock</a>. WinSock is based on the BSD model for networking, a standard that has been adopted by every major platform, for a basic, robust, and stable software networking layer.</p><p>I wrote this as a sample for students to use when learning about sockets. It is a single-threaded non-blocking implementation (using a cooperative-multithreading-model). A big UI chunk of the code generates a user interface in the Win32 console; the UI code is a bit embarassing, but it is functional.</p><p>Re-factoring progress, used in the extra curricular class GSP1337, July 18 2011, <a href=\"../cpp/samples/mvaganov_sockets20110718.zip\">here</a>.</p><p>Sample game code, using the sockets library code linked above. Written during an extra curricular class done in August 2011, <a href=\"../cpp/samples/gsp1337gamebase_4.zip\">here</a>.</p><p>Sample game code, using the sockets library code linked above. updated the NetModule to have fewer code dependencies, so it will play nicer with DirectX, <a href=\"../cpp/samples/gsp1337gamebase20111201.zip\">here</a>.</p><p>Here is a much simpler example of a Single-Threaded, Non-blocking, Multi-Client, Echo-Server, using WinSock2. <a href=\"http://pastebin.com/JkGnQyPX\">here</a>. This code is intended for Microsoft Visual Studio on Windows.</p>"
+},{
+	title:"Labs Assigned in various GSP classes",thumbs:[{
+	link:"../java/toys/maze.html",img:"images/maze.png"},{
+	link:"../java/toys/rectmaze.html",img:"images/rectmaze.png"},{
+	link:"../java/toys/randomwalk.html",img:"images/randomwalk.png"},{
+	link:"../java/toys/histogram.html",img:"images/histogram.png"},{
+	link:"../java/toys/vectorpractice.html",img:"images/vectorpractice.png"},{
+	link:"../java/toys/shapecollision.html",img:"images/shapecollision.png"}],
+	date:{y:2010},
+	tags:["java","academic","toys"],
+	content:"<p>These Java applets are samples of labs from Professor Vaganov has programmed for students to model their labs with.</p><p>The <a href=\"../java/toys/maze.html\">[maze]</a> lab's intent is to implement simple grid-based collision detection as a first step in developing models for collision detection.</p><p>The <a href=\"../java/toys/rectmaze.html\">[rect maze]</a> lab's intent is to implement rectangular collision detection.</p><p>The <a href=\"../java/toys/randomwalk.html\">[random walk]</a> lab's intent is to simulate a simple Random Walk, which is a simple behavior simulation useful in AI and simulations.</p><p>The <a href=\"../java/toys/histogram.html\">[normal distribution]</a> lab's intent is to implement and prove the validity of Pseudo-Random-Number Generators.</p><p>The <a href=\"../java/toys/vectorpractice.html\">[vector practice]</a> lab's intent is to practice using vectors for math</p><p>The <a href=\"../java/toys/shapecollision.html\">[shape collision]</a> lab's intent is to develop algorithms that can detect complex collision detection using vectors</p>"
+},{
+// TODO link to latest makemyfunction and makemycstring... or are these the latest?
+	title:"Teaching Approach",thumbs:[{
+	link:"../cpp/samples/oopGame_keyAndDoor.zip",img:"images/oopgame.png"},{
+	link:"../cpp/samples/makemycstring.zip",img:"images/makemycstring.png"}],
+	date:{y:2010},
+	tags:["academic","C/C++"],
+	content:"<p>In most of the classes I teach, I approach Game Development and Software Engineering using a very simple console-based game, built from scratch in each class, as a starting point/context. Seeing game code develop organically gives students a solid context and motivating rationale to understand complex computer science topics.</p><p>An example of this game, written from scratch during class, from my Spring2011 GSP115 (Intro to Computer Programming) class, can be found <a href=\"../cpp/samples/oopGame_keyAndDoor.zip\">[here]</a></p><p>Other programming lab assignments modelled after unit tests:</p><ul><li>Writing simple functions (visual studio 2010): <a href=\"../cpp/samples/makemyfunction.zip\">makemyfunctions</a></li><li>Replicating c-string library functionality lab (visual studio 2010): <a href=\"../cpp/samples/makemycstring.zip\">makemycstring</a></li><li>Linked List unit-test assignment: <a href=\"../cpp/samples/linkedlist_unittest.zip\">linkedlist_unittest</a></li></ul><p>Simple data structures examples:</p><ul><li>Max heap (binary tree implementation) example in C++: <a href=\"../cpp/samples/mvaganov_maxheap.zip\">maxheap</a></li></ul>"
+},{
+	title:"Work at LimeLife",thumbs:[{
+	link:"http://www.limelife.com/blog-entry/Download-Fashion-Mobile-Wallpaper/27811.html",img:"http://images.limelife.com/R/ResourceModule/generated/rs_wallpaper5_w_294_h_215_w_300_h_500.jpg"},{
+	link:"http://news.softpedia.com/news/LimeLife-and-Bravo-Launch-Top-Chef-Challenge-73210.shtml",img:"http://i1-news.softpedia-static.com/images/news2/LimeLife-and-Bravo-Launch-Top-Chef-Challenge-2.gif"},{
+	link:"http://news.softpedia.com/news/AT-T-and-LimeLife-Launch-Rachael-Ray-Recipes-on-the-Run-55642.shtml",img:"http://i1-news.softpedia-static.com/images/newsrsz/AT-T-and-LimeLife-Launch-Rachael-Ray-Recipes-on-the-Run-2.jpg"}],
+	date:{y:2008},
+	tags:["work history"],
+	content:"<p>At LimeLife, I ported some J2ME and BREW applications, including \"Rachael Ray's Recipes on the Run\". A composite-sprite system I developed was also used for a significant graphics component of the game \"Top Chef\", which I ended up doing technical art for as well.</p><p>My most impressive work at LimeLife was on the \"Hallmark Smile + Styles\"/\"Urban Chica\" project, which was a single application base that became two different products with differing UI scripts, and content sources.It had a networked content pipeline, scriptable UI, and a proprietary Digital Rights Management (DRM) layer for purchasing content.The most impressive part of this project was the porting technology it was built on. </p><p>LimeLife developed a porting system that converted J2ME (Java) applications, written in LimeLife's J2ME ALE platform, into a BREW (C/C++) equivalent applications.The translation process was initiated by a BREW build target, and started a totally automated process which would convert Java code (that relied on garbage collection and basic J2ME libraries) into C/C++ code, for a variety of BREW devices.My role in the platform was in build-scripts, maintenance, the J2ME and BREW framework development (most notably in the garbage collection system), and integration of new features into the platform.</p>"
+},{
+	title:"Work at Atlas Mobile & Infospace Mobile Games",thumbsize:64,thumbs:[{
+	link:"http://www.twistboxgames.com/games/dummy.php?id=0&game_id=5",img:"images/g_tetris1.gif"},{
+	link:"http://www.twistboxgames.com/games/dummy.php?id=0&game_id=1",img:"images/g_prize1.gif"},{
+	link:"http://www.twistboxgames.com/games/dummy.php?id=0&game_id=7",img:"images/g_qbz1.gif"},{
+	link:"http://www.twistboxgames.com/games/dummy.php?id=0&game_id=2",img:"images/g_solitaire1.gif"},{
+	link:"http://www.twistboxgames.com/games/dummy.php?id=0&game_id=9",img:"images/g_boulderdash1.gif"},{
+	link:"http://www.twistboxgames.com/games/dummy.php?id=0&game_id=12",img:"images/g_xbowling1.gif"},{
+	link:"http://www.twistboxgames.com/games/dummy.php?id=0&game_id=14",img:"images/g_pool1.gif"},{
+	link:"http://www.twistboxgames.com/games/dummy.php?id=0&game_id=11",img:"images/g_skeeball1.gif"},{
+	link:"http://www.gamespot.com/mobile/strategy/hotties/news.html?sid=6134383&mode=previews",img:"images/930152_70452.jpg"}],
+	date:{y:2006},
+	tags:["work history"],
+	content:"<p>Atlas Mobile was my first commercial programming job. I started as a contractor (intern) doing porting of their existing titles, and playing internal roles in the support of other title development and porting. This work continued after Infospace purchased Atlas, and renamed the studio to Infospace Mobile Games.</p><p>My most impressive work here was for Hotties, which was cancelled by management for PR reasons. I was responsible for writing a the app essentially from scratch, including a scripted UI system, networked content pipeline (in mobile, before unlimited data plans!), art and sound integration, porting, etc. The product, a photo-sharing and micro-blogging Hot-or-Not-style social application, was pulled towards the end of it's Alpha phase.</p><p>Most of Atlas and Infospace Mobile's games portfolio was taken over by Twistbox Games after Infospace Mobile Games dissolved.</p>"
+}];
+
+var hidden=[];
+var allTags=[];
+var toggles={'toggle all':true};
+angular.module('mvaganov', ['ngSanitize'])
+	.controller('webpage', ['$scope', function ($scope) {
+	for(var i=0;i<data.length;++i) {
+		d = data[i];
+		if(d.tags) {
+			for(var j=0;j<d.tags.length;++j) {
+				if(allTags.indexOf(d.tags[j]) < 0) {
+					allTags.push(d.tags[j]);
+					toggles[d.tags[j]] = true;
+				}
+			}
+		}
+	}
+	SCOPE = $scope;
+	$scope.allTags = allTags;
+	$scope.toggles = toggles;
+	//$scope.colorStyle = colorStyle;
+	$scope.data = data;
+	$scope.imgDefault = imgDefault;
+	$scope.clicked = function (a) {
+		if(a == 'toggle all') {
+			toggles[a] = !toggles[a];
+			for(var k in toggles) { toggles[k] = toggles[a]; }
+		} else {
+			toggles[a.t] = !toggles[a.t];
+		}
+	};
+	$scope.logic = {};
+	$scope.logic.atLeastOneTrue = function (list) {
+		if(!list)return true;
+		for(var i=0;i<list.length;++i){
+			if(toggles[list[i]]) { return true; }
+		}
+		return false;
+	};
+	$scope.logic.allTrue = function (list) {
+		if(!list)return false;
+		for(var i=0;i<list.length;++i){
+			if(!toggles[list[i]]) { return false; }
+		}
+		return true;
+	};
+	$scope.monthName = ["?","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+	$scope.filterLogic = "atLeastOneTrue";
+	}]);
+	// list of hidden entries
+</script>
+</head>
+<body ng-app="mvaganov" ng-controller="webpage">
+<center>
+<table><tr><td>
+<h2>Michael Vaganov
+	<a href="http://about.me/mvaganov"><img src="images/aboutme.png" alt="about.me" title="about.me"></a> 
+	<a href="https://www.facebook.com/mvaganov"><img src="images/facebook.jpg" alt="facebook" title="facebook"></a>
+	<a href="https://www.linkedin.com/in/mvaganov/"><img src="images/linkedin.png" alt="LinkedIn" title="LinkedIn"></a>
+	<a href="https://twitter.com/mvaganov"><img src="images/twitter.png" alt="twitter" title="twitter"></a>
+	<a href="http://db.tt/BYHSW7mi"><img src="images/dropbox.png" alt="Dropbox signup" title="Dropbox signup"></a> 
+	<a href="http://www.youtube.com/user/mvagan0v/videos?flow=grid&view=1"><img src="images/youtube.png" alt="YouTube" title="YouTube"></a> 
+	<a href="http://pastebin.com/u/mvaganov"><img src="images/pastebin.png" alt="pastebin" title="pastebin"></a>
+	<a href="https://tinyurl.com/resumeMvaganov"><img src="images/cv.png" alt="resume.txt" title="resume.pdf"></a>
+	<a href="https://repl.it/@mvaganov"><img src="images/replit.png" alt="repl.it" title="repl.it"></a>
+</h2>
+</td><td>
+<img width=90 height=100 src="face.jpg">
+</td></tr></table>
+<button ng-click="clicked('toggle all')">toggle all</button>
+<select name="filter logic" ng-model="filterLogic" ng-change="$digest()">
+		<option value="atLeastOneTrue">Any of these</option>
+		<option value="allTrue">Must be these</option>
+</select>
+<span ng-repeat="t in allTags">
+		<input type="checkbox" ng-model="toggles[t]"></input><button ng-click="clicked(this)">{{t}}</button>
+</span>
+<table width=1000 cellpadding=6 border=0>
+<tr ng-repeat="d in data">
+	<td colspan=2 ng-if="logic[filterLogic](d.tags)">
+	<h2><span ng-bind-html="d.title"></span><span ng-if="d.date"> (<span ng-if="d.date.m">{{monthName[d.date.m]}} </span>{{d.date.y}})</span></h2>
+	<table bgcolor="#eef" border=0 width=100% padding=10><tr>
+		<td align=center ng-if="d.thumbs" width=200>
+			<span ng-repeat="t in d.thumbs">
+				<a ng-if="t.link && !d.thumbsize" href="{{t.link}}"><img src="{{t.img}}" width="{{imgDefault.width}}" border={{imgDefault.border}}></a>
+				<a ng-if="t.link && d.thumbsize" href="{{t.link}}"><img src="{{t.img}}" width="{{d.thumbsize}}" border={{imgDefault.border}}></a>
+			</span>
+		</td><td><p ng-bind-html="d.content"></p>
+		</td>
+	</tr></table>
+	<span ng-repeat="t in d.tags"> <button ng-click="clicked(this)">{{t}}</button> </span>
+	</td>
+</tr>
+</table>
+</center>
+</body>

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html>
+	<head>
+	<style>
+		body { margin:0; padding:0; }
+	</style>
+	</head>
+	<body onload="mainLoop()" onmousemove="mouseMoveInterrupt()" onkeydown="keyDownInterrupt()" onmousedown="mouseDownInterrupt()">
+		<script src="v2.js" type="text/javascript"></script>
+		<script src="aabb.js" type="text/javascript"></script>
+		<script src="circle.js" type="text/javascript"></script>
+		<script src="spacepartition.js" type="text/javascript"></script>
+		<script src="wires.js" type="text/javascript"></script>
+		<script src="speechbubble.js" type="text/javascript"></script>
+		<script>
+const WORLD_WIDTH = 800;
+const WORLD_HEIGHT = 600;
+const TARGET_FPS = 30;
+let DRAWMATH = false;
+var APP;
+var TEXTBUBBLES = [];
+var agents;
+var getPlayer = () => agents[0];
+var drawList = [];
+
+var collisionHappening = function (agent) {
+	let listOfCollisions = null;
+	let agentCircle = Agent.getCircle(agent);
+	let collidingAgents = spacePartition.getCollisions(agentCircle, Agent.getCircle);
+	if (!collidingAgents || collidingAgents.length == 0) {
+		return null;
+	}
+	let collisionHappening = false;
+	for (let i = 0; i < collidingAgents.length; i++) {
+		let a = collidingAgents[i];
+		if (a == agent) { continue; }
+		let collisionData = Agent.computePenetration(agent, a);
+		if (collisionData != null) {
+			if (listOfCollisions == null) {
+				listOfCollisions = [collisionData];
+			} else {
+				listOfCollisions.push(collisionData);
+			}
+		}
+	}
+	return listOfCollisions;
+}
+
+function forEachAgent(whatToDo) {
+	for (let i = 0; i < agents.length; i++) {
+		whatToDo(agents[i]);
+	}
+}
+
+function mainLoop() {
+	APP.processInput();
+	APP.update();
+	APP.drawGame();
+	setTimeout(mainLoop, APP.frameDelay);
+}
+
+let spacePartition = new SpacePartition(new V2(0,0), new V2(WORLD_WIDTH, WORLD_HEIGHT), WORLD_WIDTH*WORLD_HEIGHT/64, new V2(2,2));
+
+class App {
+	constructor() {
+		this.canvas = document.createElement("canvas");
+		this.now = Date.now();
+		console.log("creating " + this.now);
+		this.then = Date.now();
+		this.targetFps = TARGET_FPS;
+		this.frameDelay = 1000 / this.targetFps;
+		this.mouse = new V2(0,0);
+		this.canvas.width = WORLD_WIDTH;
+		this.canvas.height = WORLD_HEIGHT;
+		this.context = this.canvas.getContext("2d");
+		document.body.insertBefore(this.canvas, document.body.childNodes[0]);
+		document.onkeydown = this.userkey;
+		this.hovered = [];
+		this.__delays = Array.apply(null, {length: 10}).map(Number.call, () => TARGET_FPS);
+		this.__delaysIndex = 0;
+	}
+	var 
+	__avgDelay() {
+		let num = 0;
+		for(let i = 0; i < this.__delays.length; i++) {
+			num += this.__delays[i];
+		}
+		num /= this.__delays.length;
+		return num;
+	}
+
+	__updateFrameDelayToMaintainFPS(targetFps) {
+		targetFps += 0.5;
+		if (this.__delaysIndex >= this.__delays.length) {
+			this.__delaysIndex = 0;
+			let actualFps = 1000/this.__avgDelay();
+			if (actualFps < targetFps) {
+				this.frameDelay--;
+			} else if (actualFps > targetFps) {
+				this.frameDelay++;
+			}
+		}
+		this.__delays[this.__delaysIndex++] = this.deltaTime;
+	}
+
+	updateKeyInput(e) {
+		const ESCAPE = 27;
+		if (e.keyCode === ESCAPE) {
+			this.clearScreen = true;
+		} else {
+			console.log("key: " + e.keyCode)
+		}
+	};
+
+	updateMousePosition(e) {
+		if (!e) {
+			return;
+		}
+		this.mouse.set(e.clientX, e.clientY);
+	}
+
+	updateMouseDownInput(e) {
+		this.updateMousePosition(e);
+		//forEachAgent(a => a.setEndOfLine(this.mouse.x, this.mouse.y));
+		for (let i = 0; i < this.hovered.length; i++) {
+			let a = this.hovered[i];
+			//console.log(a.bubble.duration);
+			if (a.bubble.duration < 3) {
+				a.bubble.duration = 10;
+				if (!a.jokeDataStream) {
+					a.jokeDataStream = createSillyWordArray(25);
+					a.jokeText = compileSillyWordArrayToText(a.jokeDataStream);
+					a.bubble.text = a.jokeText;
+					let angleRadian = Math.random() * Math.PI * 2;
+					let delta = new V2(Math.cos(angleRadian) * 150, Math.sin(angleRadian) * 70);
+					a.bubble.getBubblePointFunc = () => V2.sum(a.position, delta);
+				}
+			}
+		}
+	}
+
+	processInput() {
+		if (this.mouse) {
+			this.hovered = [];
+			forEachAgent(a => a.selectionState = STATE_NONE);
+			let hoveredAgents = spacePartition.getCollisions(new Circle(this.mouse), Agent.getCircle);
+			if (hoveredAgents) {
+				for (let i = 0; i < hoveredAgents.length; i++) {
+					let a = hoveredAgents[i];
+					this.hovered.push(a);
+					a.selectionState = STATE_HOVERED;
+					if (!a.bubble) {
+						let message = a.name.replace(' ', '\n');
+						let angleRadian = Math.random() * Math.PI * 2;
+						let delta = new V2(Math.cos(angleRadian) * 50, Math.sin(angleRadian) * 30);
+						a.bubble = new SpeechBubble(message, () => a.position, () => V2.sum(a.position, delta), a.strokeColor, 1);
+						TEXTBUBBLES.push(a.bubble);
+					} else {
+						if (a.bubble.duration < 1)
+						{
+							a.bubble.duration = 1;
+						}
+					}
+				}
+			}
+		}
+		if (this.clearScreen) {
+			this.clear();
+			this.clearScreen = false;
+		}
+	}
+
+	drawGame() {
+		this.clear();
+		this.ctx = this.canvas.getContext("2d");
+		// this.ctx.font = "30px Arial";
+		// this.ctx.fillStyle = "#0f0";
+		// this.ctx.textAlign = "center";
+		// this.ctx.fillText("Hello World!", this.canvas.width / 2, this.canvas.height / 2);
+		forEachAgent(a => a.draw(this.ctx));
+		//speechBubble(this.ctx, "this is\na test of text rendering\nwoah\nlol", agents[0].position, agents[1].position, agents[1].strokeColor);
+		if (DRAWMATH) {
+			WIRES.draw(this.ctx);
+			spacePartition.draw(this.ctx, App.drawPartitionReferencingAgent);
+		}
+		if (this.collidingAgents) {
+			for (let i = 0; i < this.collidingAgents.length; ++i) {
+				let a = this.collidingAgents[i];
+				this.ctx.beginPath();
+				this.ctx.arc(a.position.x, a.position.y, a.radius * a.influence, 0, 2 * Math.PI);
+				this.ctx.stroke();
+			}
+		}
+		SpeechBubble.drawSpeechBubbles(this.ctx, TEXTBUBBLES);
+		this.ctx.fillStyle = "#222";
+		this.ctx.textAlign = "left";
+		this.ctx.fillText("FPS "+Math.floor(1000/this.deltaTime), 10, this.canvas.height-10);
+	}
+
+	static drawPartitionReferencingAgent(ctx, partition, agent) {
+		ctx.beginPath();
+		let center = partition.aabb.getCenter();
+		ctx.moveTo(center.x, center.y);
+		ctx.lineTo(agent.position.x, agent.position.y);
+		ctx.stroke();
+	}
+
+	update() {
+		this.updateTiming();
+		spacePartition.populate(agents, Agent.getCircle);
+		let timeHasPassed = this.deltaTime > 0;
+		if (timeHasPassed) { 
+			let deltaTime = this.deltaTime / 1000;
+			forEachAgent(a => a.update(deltaTime));
+			forEachAgent(a => a.updateApplyPhysics(deltaTime));
+			this.enforceCollisionDetection();
+			SpeechBubble.updateSpeechBubbles(deltaTime,TEXTBUBBLES);
+		}
+		this.collidingAgents = spacePartition.getCollisions(new Circle(this.mouse, 20), Agent.getCircle);
+		this.__updateFrameDelayToMaintainFPS(TARGET_FPS);
+		//console.log(this.collidingAgents);
+		//this.collidingAgents = spacePartition.getPartitions(new Circle(this.mouse, 20));
+	}
+
+	enforceCollisionDetection() {
+		let collisionsPerAgent = {};
+		forEachAgent(a => {
+			if (!a) { return; }
+			let collisions = collisionHappening(a);
+			if (collisions != null) {
+				let collisionsHappeningToAgent = collisionsPerAgent[a.name];
+				if (!collisionsHappeningToAgent) {
+					collisionsHappeningToAgent = [];
+				}
+				for (let i = 0; i < collisions.length; i++) {
+					collisionsHappeningToAgent.push(collisions[i]);
+				}
+				collisionsPerAgent[a.name] = collisionsHappeningToAgent;
+				a.onCollision(collisions);
+			}
+		});
+		for (let agentname in collisionsPerAgent) {
+			let collisions = collisionsPerAgent[agentname];
+			let collisionAdjustment = new V2(0,0);
+			for(let i = 0; i < collisions.length; i++) {
+				let collision = collisions[i];
+				collisionAdjustment.add(collision.resolution[0]);
+			}
+			collisionAdjustment.div(collisions.length);
+			let agent = collisions[0].agent[0];
+			agent.position.add(collisionAdjustment);
+		}
+	}
+
+	updateTiming() {
+		this.now = Date.now();
+		let deltaTime = this.now - this.then;
+		if (deltaTime) {
+			if (deltaTime > 1000) {
+				deltaTime = 1000;
+			}
+			this.deltaTime = deltaTime;
+		}
+		this.then = this.now;
+	}
+
+	clear() {
+		this.context.clearRect(0, 0, this.canvas.width, this.canvas.height);
+	}
+};
+
+
+var WIRES = new Wires();
+var DOT_TEST = 0;
+
+class BasicBehavior {
+	static update (agent, deltaTime) {
+		if (agent.target) {
+			WIRES.make(agent.name + "target").circle(agent.target, 2);
+			let delta = V2.diff(agent.target, agent.position);
+			let distance = delta.magnitude();
+			if (distance < agent.radius) {
+				agent.velocity = new V2(0,0);
+			} else {
+				let direction = V2.quotient(delta, distance);
+				agent.velocity = V2.prod(direction, agent.speed);
+			}
+		}
+	}
+}
+
+class SeekBehavior {
+	constructor(onArrival) {
+		this.onArrival = onArrival;
+	}
+	//execute(agent, deltaTime) {
+	//	let finished = update(agent, deltaTime);
+	//	if (this.onArrival && finished) {
+	//		this.onArrival();
+	//	}
+	//}
+	static update (agent, deltaTime) {
+		if (!agent.target) { return false; }
+		//console.log(agent.target, agent.position);
+		WIRES.make(agent.name + "target").circle(agent.target, 2);
+		if (DRAWMATH) {
+			WIRES.make(agent.name + "currentVelocity").line(agent.position, V2.sum(agent.position, agent.velocity), 'black');
+		}
+		let targetDelta = V2.diff(agent.target, agent.position);
+		let targetDistance = targetDelta.magnitude();
+		let currentSpeed = agent.velocity.magnitude();
+		let moveThisFrame = currentSpeed * deltaTime;
+		let actualForceThisFrame = agent.acceleration * deltaTime;
+		if (targetDistance < moveThisFrame) {//} && (currentSpeed - actualForceThisFrame) <= agent.targetEndingSpeed) {
+			return true;
+		}
+		let targetDirection = V2.quotient(targetDelta, targetDistance);
+		let velocityDirection = V2.quotient(agent.velocity, currentSpeed);
+
+		let useStopLogic = agent.targetEndingSpeed !== undefined;
+		let currentExpectedMovement = new V2(agent.velocity);
+		let desiredVelocity = V2.prod(targetDirection, agent.speed);
+		let whereAmIGoing = desiredVelocity;
+		let desiredSteeringForce= V2.diff(desiredVelocity, currentExpectedMovement);
+
+		if (useStopLogic) {
+			let amountOfSpeedToStop = currentSpeed;
+			if (agent.targetEndingSpeed) {
+				amountOfSpeedToStop - agent.targetEndingSpeed;
+			}
+			let brakeDistance = amountOfSpeedToStop * amountOfSpeedToStop / (2 * agent.acceleration);
+			let stoppingVector = V2.prod(velocityDirection, brakeDistance);
+			if (DRAWMATH) {
+				let brakePosition = V2.sum(agent.position, stoppingVector);
+				WIRES.make(agent.name + "brakedistance").line(agent.position, brakePosition, 'red');
+			}
+			currentExpectedMovement.copy(stoppingVector);
+			let stopping = false;
+			let desiredFinalVelocity = new V2(0,0);
+			if (agent.targetEndingSpeed) {
+				desiredFinalVelocity = V2.prod(targetDirection, agent.targetEndingSpeed);
+			}
+			if (brakeDistance > targetDistance) {
+				let alignmentWithBrakes = V2.dot(targetDirection, velocityDirection);
+				if (alignmentWithBrakes > 0) {
+					desiredVelocity = desiredFinalVelocity;
+					stopping = true;
+				}
+			}
+			let needsToBrake = brakeDistance > 0 && brakeDistance >= targetDistance;
+			if (needsToBrake) {
+				desiredSteeringForce.copy(V2.diff(desiredFinalVelocity, currentExpectedMovement));
+				whereAmIGoing = desiredFinalVelocity;
+			}
+			if (DRAWMATH) {
+				let brakeColor = needsToBrake ? 'red' : 'green';
+				let brakePosition = V2.sum(agent.position, stoppingVector);
+				WIRES.make(agent.name + "brakeposition").circle(brakePosition, agent.radius, brakeColor);
+			}
+			if (!stopping) {
+				whereAmIGoing = V2.prod(targetDirection, brakeDistance);
+				let hardSteeringForce = V2.diff(whereAmIGoing, currentExpectedMovement);
+				const dotIsCloseEnough = 15/16;
+				let steeringIsInTheRightDirection = V2.dot(hardSteeringForce, desiredVelocity) > 1;
+				if (steeringIsInTheRightDirection) {
+					desiredSteeringForce.copy(hardSteeringForce);
+				} else {
+					desiredSteeringForce.copy(desiredVelocity);
+				}
+				agent.lastSteeringForce = desiredSteeringForce;
+			}
+		}
+		
+		let steeringDirection = desiredSteeringForce.normalized();
+		if (DRAWMATH) {
+			let actualSteeringForce = V2.prod(steeringDirection, agent.acceleration);
+			let velocityEndPoint = V2.sum(agent.position, desiredVelocity);
+			let whereAmIGoingEndPoint = V2.sum(agent.position, whereAmIGoing);
+			WIRES.make(agent.name + "desiredVelocity").line(agent.position, velocityEndPoint, 'blue');
+			WIRES.make(agent.name + "currentVelocity").line(whereAmIGoingEndPoint, V2.diff(whereAmIGoingEndPoint, currentExpectedMovement), 'gray');
+			WIRES.make(agent.name + "steeringforce").line(agent.position, V2.sum(agent.position, actualSteeringForce), 'magenta');
+		}
+		let accelerationThisFrame = V2.prod(steeringDirection, actualForceThisFrame);
+		if (agent.velocity) {
+			agent.velocity.add(accelerationThisFrame);
+		} else {
+			agent.velocity = accelerationThisFrame;
+		}
+
+		if (targetDistance < actualForceThisFrame && currentSpeed < actualForceThisFrame/4) {
+			agent.velocity.set(0, 0);
+			agent.position = agent.target;
+		} else {
+			agent.enforceSpeedLimit();
+		}
+		return false;
+	}
+}
+
+class RandomWalkBehavior {
+	constructor(radiusMin, radiusMax = undefined, timeout = 5) {
+		this.radMin = radiusMin;
+		this.radMax = radiusMax;
+		this.timeout = timeout;
+		this.timer = 0;
+	}
+
+	pickNextTarget(agent) {
+		let angleRadian = Math.random() * Math.PI * 2;
+		let direction = new V2(Math.cos(angleRadian), Math.sin(angleRadian));
+		let radius = this.radMin * agent.influence;
+		if (this.radMax !== undefined) {
+			let radDelta = this.radMax - this.radMin;
+			radius = this.radMin + Math.random() * radDelta;
+		}
+		let targetDelta = V2.prod(direction, radius);
+		agent.target = V2.sum(agent.position, targetDelta);
+		agent.targetEndingSpeed = 10;
+	}
+
+	update(agent, deltaTime) {
+		this.timer += deltaTime;
+		//agent.targetEndingSpeed = 1; // TODO why do they not move when this is uncommented?
+		if (this.timer >= this.timeout || SeekBehavior.update(agent, deltaTime)) {
+			this.pickNextTarget(agent);
+			this.timer = 0;
+		}
+	}
+
+	onCollision(agent, collisionData) {
+		this.pickNextTarget(agent);
+		this.timer = 0;
+	}
+}
+
+class StayInAreaBehavior {
+	constructor(min, max, normalUpdate, oobAction, collisionAction) {
+		this.area = new AABB(min, max);
+		this.updateBehavior = normalUpdate;
+		this.oobAction = oobAction;
+		this.collisionAction = collisionAction;
+	}
+	update(agent, deltaTime) {
+		if (!agent.target || !this.area.contains(agent.target)) {
+			this.oobAction();
+		} else {
+			this.updateBehavior(agent, deltaTime);
+		}
+	}
+
+	onCollision(agent, collisionData) {
+		//console.log(this.collisionAction)
+		if (this.collisionAction) {
+			this.collisionAction(agent, collisionData);
+		}
+	}
+}
+
+const STATE_NONE = 0;
+const STATE_HOVERED = 1;
+const STATE_SELECTED = 2;
+class Agent {
+	static getCircle(agent) { return new Circle(agent.position, agent.radius); }
+	constructor(name, position, radius, speed, acceleration, internalClock = 3, mass = 1, influence = 1, fillColor = 'gray', strokeColor = 'black', borderThickness = 0.25) {
+		this.name = name;
+		this.position = position;
+		this.velocity = new V2(0,0);
+		this.radius = radius;
+		this.speed = speed;
+		this.mass = mass;
+		this.acceleration = acceleration;
+		this.influence = influence;
+		this.strokeColor = strokeColor;
+		this.fillColor = fillColor;
+		this.borderThickness = borderThickness;
+		this.selectionState = STATE_NONE;
+		// \\this.updateBehavior = (agent,deltaTime) => SeekBehavior.update(agent,deltaTime);
+		this.randomWalkBehavior = new RandomWalkBehavior(this.radius, this.radius*3, internalClock);
+		this.stayInBounds = new StayInAreaBehavior(new V2(), new V2(WORLD_WIDTH,WORLD_HEIGHT),
+		(agent, deltaTime) => this.randomWalkBehavior.update(agent, deltaTime),
+		() => {
+			if (!this.stayInBounds.area.contains(this.position)) {
+				this.target = new V2(WORLD_WIDTH/2, WORLD_HEIGHT/2);
+			} else {
+				this.randomWalkBehavior.pickNextTarget(this);
+			}
+		},
+		(agent, collisions) => {
+			this.randomWalkBehavior.onCollision(this, collisions);
+		});
+		this.updateBehavior = this._updateBehaviorTree;
+	}
+	_updateBehaviorTree(agent, deltaTime) {
+		this.stayInBounds.update(agent, deltaTime);
+	}
+
+	onCollision(collisions) {
+		this.stayInBounds.onCollision(this, collisions);
+	}
+
+	draw(ctx) {
+		ctx.beginPath();
+		if (this.strokeColor) {
+			ctx.strokeStyle = this.strokeColor;
+		}
+		ctx.lineWidth = this.borderThickness;
+		if (this.selectionState == STATE_HOVERED || this.selectionState == STATE_SELECTED) {
+			ctx.lineWidth *= 10;
+		}
+		ctx.arc(this.position.x, this.position.y, this.radius, 0, 2 * Math.PI);
+		if (this.fillColor) {
+			ctx.fillStyle = this.fillColor;
+			if (this.fillColor.startsWith('#')) {
+				if (this.selectionState == STATE_HOVERED) {
+					ctx.fillStyle = this.fillColor + "aa";
+				} else if (this.selectionState == STATE_SELECTED) {
+					ctx.fillStyle = this.fillColor + "88";
+				}
+			}
+			ctx.fill();
+		}
+		//ctx.moveTo(this.position.x, this.position.y);
+		//let endPoint = V2.sum(this.position, this.velocity);
+		//ctx.lineTo(endPoint.x, endPoint.y);
+		ctx.stroke();
+		if (this.stopDistance) {
+			let moveDir = this.velocity.normalized();
+			let stopVector = V2.prod(moveDir, this.stopDistance);
+			let stopPosition = V2.sum(this.position, stopVector);
+			ctx.beginPath();
+			ctx.fillStyle = undefined;
+			ctx.arc(stopPosition.x, stopPosition.y, this.radius, 0, 2 * Math.PI);
+			ctx.stroke();
+		}
+	}
+
+	contains(point) {
+		return V2.distance(this.position, point) <= this.radius;
+	}
+
+	update(deltaTime) {
+		if (this.updateBehavior) {
+			this.updateBehavior(this, deltaTime);
+		} else {
+			BasicBehavior.update(this, deltaTime);
+		}
+	}
+
+	updateApplyPhysics(deltaTime) {
+		if (this.velocity) {
+			let movedThisFrame = V2.prod(this.velocity, deltaTime);
+			this.position.add(movedThisFrame);
+		}
+	}
+
+	setTarget(x, y) {
+		this.target = new V2(x, y);
+		this.targetEndingSpeed = 0;
+		//console.log(this.fillColor, this.target, this.position);
+	}
+
+	setEndOfLine(x, y) {
+		this.setTarget(x, y);
+	}
+
+	enforceSpeedLimit() {
+		let currentSpeed = this.velocity.magnitude();
+		if (currentSpeed > this.speed) {
+			let velocityDirection = V2.quotient(this.velocity, currentSpeed);
+			this.velocity = V2.prod(velocityDirection, this.speed);
+		}
+	}
+
+	static computePenetration(agent0, agent1) {
+		let sumRadius = agent0.radius + agent1.radius;
+		let delta = V2.diff(agent1.position, agent0.position);
+		let distance = delta.magnitude();
+		if (sumRadius > distance) {
+			let overlap = sumRadius - distance;
+			let direction = V2.quotient(delta, distance);
+			let totalMass = agent0.mass + agent1.mass;
+			let offset0 = -overlap*agent1.mass/totalMass;
+			let offset1 = overlap*agent0.mass/totalMass;
+			let resolution0 = V2.prod(direction, offset0);
+			let resolution1 = V2.prod(direction, offset1);
+			let collisionData = {
+				agent: [ agent0, agent1 ],
+				position: [ agent0.position, agent1.position ],
+				resolution: [ resolution0, resolution1 ]
+			};
+			return collisionData;
+		}
+		return null;
+	}
+};
+
+APP = new App();
+agents = [
+	// new Agent("Bluey", new V2(0,0), 20, 50, 100, 3, 5, 'cyan', 'blue', 0.25),
+	// new Agent("Red", new V2(100,100), 10, 200, 20, 1, 10, 'orange', 'red', 0.25),
+	// new Agent("gray", new V2(40,300), 8, 100, 50),
+];
+
+const SILLY_NAMES = ["bitty","bore","bug","bum", "dinq", "fuzz", "goo", "gum", "hick", "pea", "shoo", "slug", "sniff", "stink", "trash", "worm", "zoo", "fig", "chew", "beanie", "mad", "egg", "wee", "lick", "fart", "buzz", "fluff", "poop", "barf", "rat", "bobo", "booger", "fudge", "doozy", "hippy", "jiggy", "dink", "oink", "roach", "snot", "sock", "toot", "pie", "wiggle", "spotty", "hobo", "woof", "noodle", "droopy", "pants", "moo", "buns", "kins", "face", "ball", "rider", "worth", "ton"];
+function getRandomInt(max) { return Math.floor(Math.random() * max); }
+function getRandomChoice(choices) { return choices[getRandomInt(choices.length)]; }
+function randomNameBit() {
+	return SILLY_NAMES[getRandomInt(SILLY_NAMES.length)];
+}
+function generateSillyName() {
+	return randomNameBit()+" "+randomNameBit()+randomNameBit();
+}
+var agentDictionary = {};
+function generateUniqueSillyName(){
+	let sillyName = generateSillyName();
+	let guard = 0;
+	do {
+		if (++guard > 100) { throw "too many silly names? "+Object.keys(agentDictionary).length;}
+		sillyName = generateSillyName();
+	} while (agentDictionary[sillyName] !== undefined);
+	agentDictionary[sillyName] = 1;
+	return sillyName;
+}
+
+function createSillyWordArray(segmentCount) {
+	let array = [];
+	for (let i = 0; i < segmentCount; i++) {
+		array[i] = getRandomInt(SILLY_NAMES.length);
+	}
+	let index = 0;
+	while(index < array.length) {
+		let segmentCountForWord = 1 + getRandomInt(2);
+		index += segmentCountForWord;
+		if (index < array.length) {
+			array.splice(index, 0, -1);
+			++index;
+		}
+	}
+	return array;
+}
+
+function compileSillyWordArrayToText(sillyWordArray) {
+	let text = "";
+	let needForPause = 0;
+	let minIdeasPerPause = 3;
+	let maxIdeasPerPause = 5;
+	let ideaCountDelta = maxIdeasPerPause - minIdeasPerPause;
+	for(let i=0; i < sillyWordArray.length; i++) {
+		let wordIndex = sillyWordArray[i];
+		if (wordIndex >= 0) {
+			let wordSegment = SILLY_NAMES[wordIndex];
+			text += wordSegment;
+			if (i+1 >= sillyWordArray.length) {
+				text += getRandomChoice(['!','.','?']);
+			}
+		} else {
+			let ideaWeight = 1 / (minIdeasPerPause + getRandomInt(ideaCountDelta));
+			needForPause += ideaWeight;
+			if (needForPause >= 1) {
+				//console.log(needForPause-1 + " vs " + (1/maxIdeasPerPause));
+				if (needForPause-1 > (1/maxIdeasPerPause)) {
+					text += "!";
+				} else {
+					text += getRandomChoice([',','.','?']);
+				}
+				text += "\n";
+				needForPause = 0;
+			} else {
+				text += " ";
+			}
+		}
+	}
+	return text;
+}
+
+for(let i = 0; i < 130; ++i) {
+	let sillyName = generateUniqueSillyName();
+	let position = new V2(Math.random()*WORLD_WIDTH, Math.random()*WORLD_HEIGHT);
+	let radius = 5 + 15 * Math.random();
+	let speed = 5 + 95 * Math.random();
+	let acceleration = 5 + 95 * Math.random();
+	let mass = 1 + 100 * Math.random();
+	let influence = .5 + 3 * Math.random();
+	let fillColor = "#" + Math.floor(Math.random()*16777215).toString(16);
+	let strokeColor = "#" + Math.floor(Math.random()*16777215).toString(16);
+	let internalClock = 2 + 8 * Math.random();
+	let agent = new Agent(sillyName, position, radius, speed, acceleration, internalClock, mass, influence, fillColor, strokeColor);
+	//console.log(sillyName);
+	agents.push(agent);
+}
+
+function mouseMoveInterrupt(e) {
+	APP.updateMousePosition(e || window.event);
+}
+
+function keyDownInterrupt(e) {
+	APP.updateKeyInput(e || window.event);
+	if (!e) { e = window.event; }
+	if (e.keyCode === 187) { // =
+		testP += 1/8;
+	}
+	if (e.keyCode === 189) { // -
+		testP -= 1/8;
+	}
+	if (e.keyCode === 27) { 
+		DRAWMATH = !DRAWMATH;
+	}
+}
+
+
+function mouseDownInterrupt(e) {
+	APP.updateMouseDownInput(e || window.event);
+}
+		</script>
+	</body>
+</html>
