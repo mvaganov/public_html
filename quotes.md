@@ -1,7 +1,7 @@
 "I do not think there is any thrill that can go through the human heart like that felt by the inventor as he sees some creation of the brain unfolding to success... Such emotions make a man forget food, sleep, friends, love, everything."
 -Nikola Tesla
 
-"The meaing of life is to find your gift. The purpose of life is to give it away."
+"The meaning of life is to find your gift. The purpose of life is to give it away."
 -William Shakespere
 
 "Service to others is the rent you pay for your room here on earth."
